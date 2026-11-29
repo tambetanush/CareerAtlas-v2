@@ -1,5 +1,6 @@
+import { Fragment } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Compass, LayoutDashboard, User, Map, Briefcase, Target, Github, LogOut } from "lucide-react";
+import { LayoutDashboard, User, Map, Briefcase, Target, Github, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/auth-context";
 import {
@@ -10,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ThemeSelector } from "@/components/theme-selector";
+import { SpineBar, SpineBand, giltAction } from "@/components/atlas/spine-bar";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -34,6 +35,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     (user?.user_metadata?.full_name as string | undefined) || user?.email || "User";
   const initial = displayName.charAt(0).toUpperCase();
 
+  const isActive = (to: string) => location.pathname === to || location.pathname.startsWith(to + "/");
+
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -44,47 +47,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-gradient-warm">
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-soft">
-              <Compass className="h-5 w-5" />
-            </span>
-            <span>CareerAtlas</span>
-          </Link>
-
-          <nav className="hidden items-center gap-1 md:flex">
-            {navItems.map((item) => {
-              const active = location.pathname === item.to || location.pathname.startsWith(item.to + "/");
-              return (
+      <SpineBar
+        below={
+          /* Mobile: the nav stays on the spine, as a second row of gilt tabs. */
+          <nav className="border-t border-gold/30 lg:hidden" aria-label="Main">
+            <div className="flex items-center justify-between gap-1 overflow-x-auto px-2 py-1.5">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={isActive(item.to) ? "page" : undefined}
+                    className={cn(
+                      "gilt flex min-w-[3.25rem] flex-col items-center gap-0.5 rounded-[2px] px-1.5 py-1 text-[9px] uppercase tracking-[0.12em]",
+                      isActive(item.to) ? "bg-gold/15 ring-1 ring-gold/60" : "opacity-75",
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        }
+      >
+          <nav className="hidden items-center gap-2 lg:flex" aria-label="Main">
+            <SpineBand />
+            {navItems.map((item) => (
+              <Fragment key={item.to}>
                 <Link
-                  key={item.to}
                   to={item.to}
+                  aria-current={isActive(item.to) ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-primary text-primary-foreground shadow-soft"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                    giltAction,
+                    isActive(item.to)
+                      ? "bg-gold/15 text-[oklch(0.9_0.12_88)] ring-1 ring-gold/60"
+                      : "opacity-80 hover:bg-white/5 hover:opacity-100",
                   )}
                 >
                   {item.label}
                 </Link>
-              );
-            })}
+                <SpineBand />
+              </Fragment>
+            ))}
           </nav>
 
           <div className="flex items-center gap-3">
             {targetingRole && (
-              <div className="hidden items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium sm:flex">
-                <span className="h-2 w-2 rounded-full bg-coral" />
-                <span className="text-muted-foreground">Targeting</span>
-                <span className="text-foreground">{targetingRole}</span>
+              <div className="gilt hidden max-w-[12rem] items-center gap-1.5 truncate text-[11px] uppercase tracking-[0.14em] 2xl:flex">
+                <span className="opacity-70">Bound for</span>
+                <span className="truncate font-bold">{targetingRole}</span>
               </div>
             )}
-            <ThemeSelector />
             <DropdownMenu>
               <DropdownMenuTrigger
-                className="grid h-9 w-9 place-items-center rounded-full bg-coral text-coral-foreground font-semibold outline-none ring-offset-background transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid h-10 w-10 place-items-center rounded-full bg-coral font-spine text-base font-bold text-[oklch(0.9_0.05_60)] shadow-[inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_4px_rgba(0,0,0,0.4),0_2px_4px_rgba(0,0,0,0.5)] outline-none ring-2 ring-[oklch(0.38_0.14_28)] transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:ring-gold"
                 aria-label="Account menu"
               >
                 {initial}
@@ -108,33 +127,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </div>
-      </header>
+      </SpineBar>
 
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6 md:pb-12">{children}</main>
-
-      {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur md:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-around px-2 py-2">
-          {navItems.map((item) => {
-            const active = location.pathname === item.to || location.pathname.startsWith(item.to + "/");
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex flex-col items-center gap-0.5 rounded-lg px-3 py-1.5 text-[10px] font-medium transition-colors",
-                  active ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                <Icon className="h-5 w-5" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <main className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6">{children}</main>
     </div>
   );
 }

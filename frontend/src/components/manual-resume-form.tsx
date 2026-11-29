@@ -120,7 +120,7 @@ export function ManualResumeForm({
           </Button>
         </div>
         {projectFields.map((field, index) => (
-          <div key={field.id} className="relative rounded-xl border border-border p-4 bg-muted/20 space-y-4">
+          <div key={field.id} className="paper p-4 space-y-4">
             {index > 0 && (
               <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2 text-muted-foreground hover:text-destructive" onClick={() => removeProject(index)}>
                 <Trash2 className="h-4 w-4" />
@@ -162,7 +162,7 @@ export function ManualResumeForm({
           </Button>
         </div>
         {expFields.map((field, index) => (
-          <div key={field.id} className="relative rounded-xl border border-border p-4 bg-muted/20 space-y-4">
+          <div key={field.id} className="paper p-4 space-y-4">
             <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2 text-muted-foreground hover:text-destructive" onClick={() => removeExp(index)}>
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -196,7 +196,7 @@ export function ManualResumeForm({
           </Button>
         </div>
         {eduFields.map((field, index) => (
-          <div key={field.id} className="relative rounded-xl border border-border p-4 bg-muted/20 space-y-4">
+          <div key={field.id} className="paper p-4 space-y-4">
             <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2 text-muted-foreground hover:text-destructive" onClick={() => removeEdu(index)}>
               <Trash2 className="h-4 w-4" />
             </Button>

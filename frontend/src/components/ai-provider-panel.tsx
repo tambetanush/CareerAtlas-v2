@@ -69,7 +69,7 @@ export function AiProviderPanel() {
   };
 
   return (
-    <section className="hover-lift rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8">
+    <section className="hover-lift paper p-6 sm:p-8">
       <div className="flex items-center gap-2">
         <Cpu className="h-5 w-5 text-primary" />
         <h2 className="font-display text-xl font-semibold">AI provider</h2>

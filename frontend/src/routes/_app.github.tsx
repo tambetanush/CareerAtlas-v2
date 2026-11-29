@@ -69,10 +69,10 @@ function GithubConnectPage() {
 
   if (!statusData?.connected) {
     return (
-      <div className="container max-w-2xl py-12">
+      <div className="mx-auto max-w-2xl">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Github className="w-6 h-6" /> Connect GitHub</CardTitle>
+            <CardTitle className="flex items-center gap-2 font-display text-2xl"><Github className="w-6 h-6" /> Connect GitHub</CardTitle>
             <CardDescription>Connect your GitHub account to analyze your repositories and technical capabilities.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -86,9 +86,9 @@ function GithubConnectPage() {
   }
 
   return (
-    <div className="container max-w-3xl py-12 space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Select Repositories</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Select repositories</h1>
         <p className="text-muted-foreground mt-2">
           We found {reposData?.repos?.length || 0} top repositories you own or contributed to.
           Select up to 10 for deep analysis to enhance your career profile.
@@ -123,7 +123,7 @@ function GithubConnectPage() {
               ))}
             </div>
           </CardContent>
-          <CardFooter className="p-4 border-t bg-muted/20 flex justify-between items-center">
+          <CardFooter className="p-4 border-t border-border/60 flex justify-between items-center">
             <span className="text-sm text-muted-foreground">{selectedRepos.length} selected</span>
             <Button
               onClick={() => analyzeMutation.mutate(selectedRepos)}
