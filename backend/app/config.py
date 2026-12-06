@@ -38,7 +38,6 @@ class Settings(BaseSettings):
     google_api_keys: list[str] = _get_google_api_keys()
     groq_api_key: str = os.getenv("GROQ_API_KEY", "")
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-    huggingface_api_key: str = os.getenv("HUGGINGFACE_API_KEY", "")
 
     # Provider switch (see app/utils/llm_factory.py). One of:
     # anthropic | gemini | groq | openai_compatible

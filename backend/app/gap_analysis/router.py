@@ -16,7 +16,7 @@ from app.dependencies.auth import require_user_id
 from app.dependencies.database import db_client
 from app.gap_analysis.service import generate_gaps_for_user
 from app.gap_analysis.hybrid_retrieval import resolve_role_slug
-from app.utils.resumes import latest_resume_id
+from app.utils.resumes import latest_resume_id, user_skills as shared_user_skills
 
 from app.gap_analysis.schemas import AnalyzeGapsRequest
 
@@ -79,25 +79,11 @@ async def analyze_gaps(
                 resume_id = resume["id"]
                 user_headline = resume.get("headline") or ""
 
-                # Fetch all data sequentially in a single thread to be thread-safe
-                def _fetch_all():
-                    s_resp = db_client.table("skills").select("skill").eq("resume_id", resume_id).execute()
-                    l_resp = db_client.table("programming_languages").select("language").eq("resume_id", resume_id).execute()
-                    c_resp = db_client.table("github_skill_evidence").select("skill").eq("user_id", user_id).eq("confirmed", True).execute()
-                    g_resp = db_client.table("github_profiles").select("analysis_summary,coding_behavior").eq("user_id", user_id).execute()
-                    return s_resp, l_resp, c_resp, g_resp
-
-                skills_resp, langs_resp, confirmed_resp, github_resp = await asyncio.to_thread(_fetch_all)
-
-                user_skills.extend([s["skill"] for s in skills_resp.data if s.get("skill")])
-
-                # Fetch programming languages from 'programming_languages' table
-                user_skills.extend([lang_item["language"] for lang_item in langs_resp.data if lang_item.get("language")])
-
-                # CATRK-14: only CONFIRMED GitHub skills count toward the profile —
-                # quarantined guesses must never feed gap analysis. We only ADD skills
-                # here, so a skill absent from GitHub can never widen a gap.
-                user_skills.extend([e["skill"] for e in (confirmed_resp.data or []) if e.get("skill")])
+                # Resume skills + languages + CONFIRMED GitHub skills only (CATRK-14).
+                user_skills = await asyncio.to_thread(shared_user_skills, user_id, resume_id)
+                github_resp = await asyncio.to_thread(
+                    db_client.table("github_profiles").select("analysis_summary,coding_behavior").eq("user_id", user_id).execute
+                )
 
                 # GitHub prose stays as context only (never a counted skill).
                 if github_resp.data:
@@ -149,12 +135,6 @@ async def analyze_gaps(
         # 4. Optional: Save gaps to DB for Deep Researcher
         if resume_id:
             try:
-                # Clear previous gaps for this specific resume and role
-                await asyncio.to_thread(db_client.table("skill_gaps").delete()\
-                    .eq("resume_id", resume_id)\
-                    .eq("target_role", role_title)\
-                    .execute)
-                
                 gap_data = [
                     {
                         "resume_id": resume_id, # Linking solely via Resume ID
@@ -169,8 +149,15 @@ async def analyze_gaps(
                     }
                     for gap in identified_gaps
                 ]
+                # Insert first, then drop the older rows: a failed insert keeps the previous gaps.
+                new_ids = []
                 if gap_data:
-                    await asyncio.to_thread(db_client.table("skill_gaps").insert(gap_data).execute)
+                    inserted = await asyncio.to_thread(db_client.table("skill_gaps").insert(gap_data).execute)
+                    new_ids = [r["id"] for r in inserted.data or []]
+                stale = db_client.table("skill_gaps").delete().eq("resume_id", resume_id).eq("target_role", role_title)
+                if new_ids:
+                    stale = stale.not_.in_("id", new_ids)
+                await asyncio.to_thread(stale.execute)
             except Exception:
                 logger.warning("could not persist gaps to DB for resume %s", resume_id, exc_info=True)
 
@@ -187,4 +174,4 @@ async def analyze_gaps(
         raise
     except Exception as e:
         logger.exception("analyze_gaps failed for user %s", user_id)
-        raise HTTPException(status_code=500, detail=f"Gap Analysis Error: {str(e)}") from e
+        raise HTTPException(status_code=500, detail="Gap analysis failed. Please try again.") from e

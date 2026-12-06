@@ -15,10 +15,8 @@ dependencies = [
     "pymupdf4llm>=0.0.17",
     "phonenumbers>=9.0.0",
     "langchain>=0.1.0",
-    "langchain-community>=0.0.10",
     "langchain-google-genai>=0.0.5",
     "langchain-groq>=0.0.1",
-    "langchain-huggingface>=0.0.1",
     "tavily-python>=0.3.0",
     "pinecone>=6.0.0",
     "rank-bm25>=0.2.2",
@@ -31,7 +29,6 @@ dependencies = [
     "requests>=2.31.0",
     "numpy>=1.26.0",
     "sentry-sdk>=2.60.0",
-    "nest-asyncio>=1.6.0",
     "langchain-anthropic>=1.0",
 ]
 

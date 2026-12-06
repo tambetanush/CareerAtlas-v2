@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.dependencies.auth import require_user_id
@@ -16,7 +16,7 @@ from app.resume_extraction.service import (
     pdf_bytes_to_markdown,
 )
 from app.utils.resumes import latest_resume_id, user_resume_ids
-from app.utils.storage import upload_resume_file, download_resume_file
+from app.utils.storage import upload_resume_file
 
 logger = logging.getLogger(__name__)
 
@@ -48,111 +48,117 @@ def _insert_resume_row(data: dict[str, Any], user_id: str, resume_key: str) -> s
     return resp.data[0]["id"]
 
 
-def insert_full_resume(data: dict[str, Any], user_id: str, resume_key: str) -> str:
-    resume_id = _insert_resume_row(data, user_id, resume_key)
+def _strings(values: Any) -> list[str]:
+    """Non-blank strings, deduped, order kept."""
+    return list(dict.fromkeys(v for v in (values or []) if isinstance(v, str) and v.strip()))
+
+
+def _insert_many(table: str, rows: list[dict[str, Any]]) -> None:
+    if rows:
+        db_client.table(table).insert(rows).execute()
+
+
+def _insert_optional(table: str, rows: list[dict[str, Any]], resume_id: str) -> None:
+    """Side tables a resume is still usable without: log a failure instead of failing the save."""
+    try:
+        _insert_many(table, rows)
+    except Exception:
+        logger.warning("%s insert failed for resume %s", table, resume_id, exc_info=True)
+
+
+def _insert_resume_children(data: dict[str, Any], resume_id: str) -> None:
+    skill_values = (
+        _strings(data.get("skills"))
+        + _strings(data.get("programming_languages"))
+        + _strings(data.get("spoken_languages"))
+        + _strings(data.get("keywords"))
+    )
+    for item in (data.get("experience") or []) + (data.get("projects") or []):
+        skill_values += _strings(item.get("technologies"))
+    _insert_many("skills", [{"resume_id": resume_id, "skill": s} for s in dict.fromkeys(skill_values)])
 
     contact = data.get("contact", {}) or {}
-    skill_values: list[str] = []
-    skill_values.extend([s for s in data.get("skills", []) or [] if isinstance(s, str) and s.strip()])
-    skill_values.extend([s for s in data.get("programming_languages", []) or [] if isinstance(s, str) and s.strip()])
-    skill_values.extend([s for s in data.get("spoken_languages", []) or [] if isinstance(s, str) and s.strip()])
-    skill_values.extend([s for s in data.get("keywords", []) or [] if isinstance(s, str) and s.strip()])
+    _insert_optional("contacts", [{"resume_id": resume_id, **contact}], resume_id)
+    _insert_optional("programming_languages", [
+        {"resume_id": resume_id, "language": s} for s in _strings(data.get("programming_languages"))
+    ], resume_id)
+    _insert_optional("spoken_languages", [
+        {"resume_id": resume_id, "language": s} for s in _strings(data.get("spoken_languages"))
+    ], resume_id)
+    _insert_optional("keywords", [
+        {"resume_id": resume_id, "keyword": k} for k in _strings(data.get("keywords"))
+    ], resume_id)
+
+    # Parents one at a time (each child needs its id); each parent's children in one insert.
     for exp in data.get("experience", []) or []:
-        skill_values.extend([s for s in (exp.get("technologies") or []) if isinstance(s, str) and s.strip()])
-    for proj in data.get("projects", []) or []:
-        skill_values.extend([s for s in (proj.get("technologies") or []) if isinstance(s, str) and s.strip()])
-    skill_values = list(dict.fromkeys(skill_values))
-    try:
-        db_client.table("contacts").insert({"resume_id": resume_id, **contact}).execute()
-    except Exception:
-        logger.warning("contacts insert failed for resume %s", resume_id, exc_info=True)
-
-    for s in skill_values:
-        db_client.table("skills").insert({"resume_id": resume_id, "skill": s}).execute()
-
-    for s in data.get("programming_languages", []) or []:
-        try:
-            db_client.table("programming_languages").insert({"resume_id": resume_id, "language": s}).execute()
-        except Exception:
-            logger.warning("programming_languages insert failed for resume %s", resume_id, exc_info=True)
-
-    for s in data.get("spoken_languages", []) or []:
-        try:
-            db_client.table("spoken_languages").insert({"resume_id": resume_id, "language": s}).execute()
-        except Exception:
-            logger.warning("spoken_languages insert failed for resume %s", resume_id, exc_info=True)
-
-    for k in data.get("keywords", []) or []:
-        try:
-            db_client.table("keywords").insert({"resume_id": resume_id, "keyword": k}).execute()
-        except Exception:
-            logger.warning("keywords insert failed for resume %s", resume_id, exc_info=True)
-
-    for exp in data.get("experience", []) or []:
-        exp_res = db_client.table("experiences").insert(
-            {
-                "resume_id": resume_id,
-                "company": exp.get("company"),
-                "title": exp.get("title"),
-                "location": exp.get("location"),
-                "start_date": exp.get("start_date"),
-                "end_date": exp.get("end_date"),
-                "is_current": exp.get("is_current"),
-            }
-        ).execute()
-
-        exp_id = exp_res.data[0]["id"]
-        for b in exp.get("description_bullets", []) or []:
-            db_client.table("experience_bullets").insert({"experience_id": exp_id, "bullet": b}).execute()
-        for t in exp.get("technologies", []) or []:
-            db_client.table("experience_technologies").insert({"experience_id": exp_id, "tech": t}).execute()
+        exp_id = db_client.table("experiences").insert({
+            "resume_id": resume_id,
+            "company": exp.get("company"),
+            "title": exp.get("title"),
+            "location": exp.get("location"),
+            "start_date": exp.get("start_date"),
+            "end_date": exp.get("end_date"),
+            "is_current": exp.get("is_current"),
+        }).execute().data[0]["id"]
+        _insert_many("experience_bullets", [
+            {"experience_id": exp_id, "bullet": b} for b in exp.get("description_bullets", []) or []
+        ])
+        _insert_many("experience_technologies", [
+            {"experience_id": exp_id, "tech": t} for t in exp.get("technologies", []) or []
+        ])
 
     for edu in data.get("education", []) or []:
-        edu_res = db_client.table("education").insert(
-            {
-                "resume_id": resume_id,
-                "institution": edu.get("institution"),
-                "degree": edu.get("degree"),
-                "field_of_study": edu.get("field_of_study"),
-                "start_date": edu.get("start_date"),
-                "end_date": edu.get("end_date"),
-                "grade": edu.get("grade"),
-            }
-        ).execute()
-
-        edu_id = edu_res.data[0]["id"]
-        for n in edu.get("notes", []) or []:
-            db_client.table("education_notes").insert({"education_id": edu_id, "note": n}).execute()
+        edu_id = db_client.table("education").insert({
+            "resume_id": resume_id,
+            "institution": edu.get("institution"),
+            "degree": edu.get("degree"),
+            "field_of_study": edu.get("field_of_study"),
+            "start_date": edu.get("start_date"),
+            "end_date": edu.get("end_date"),
+            "grade": edu.get("grade"),
+        }).execute().data[0]["id"]
+        _insert_many("education_notes", [
+            {"education_id": edu_id, "note": n} for n in edu.get("notes", []) or []
+        ])
 
     for proj in data.get("projects", []) or []:
-        proj_res = db_client.table("projects").insert(
-            {
-                "resume_id": resume_id,
-                "name": proj.get("name"),
-                "description": proj.get("description"),
-                "link": proj.get("link"),
-            }
-        ).execute()
+        proj_id = db_client.table("projects").insert({
+            "resume_id": resume_id,
+            "name": proj.get("name"),
+            "description": proj.get("description"),
+            "link": proj.get("link"),
+        }).execute().data[0]["id"]
+        _insert_many("project_technologies", [
+            {"project_id": proj_id, "tech": t} for t in proj.get("technologies", []) or []
+        ])
 
-        proj_id = proj_res.data[0]["id"]
-        for t in proj.get("technologies", []) or []:
-            db_client.table("project_technologies").insert({"project_id": proj_id, "tech": t}).execute()
+    _insert_optional("certifications", [
+        {
+            "resume_id": resume_id,
+            "name": cert.get("name"),
+            "issuer": cert.get("issuer"),
+            "date": cert.get("date"),
+            "credential_id": cert.get("credential_id"),
+            "link": cert.get("link"),
+        }
+        for cert in data.get("certifications", []) or []
+    ], resume_id)
 
-    for cert in data.get("certifications", []) or []:
+
+def insert_full_resume(data: dict[str, Any], user_id: str, resume_key: str) -> str:
+    resume_id = _insert_resume_row(data, user_id, resume_key)
+    try:
+        _insert_resume_children(data, resume_id)
+    except Exception:
+        # The new row is already the user's "latest" resume: a half-written one would feed
+        # gaps/jobs/roadmap. Drop it; child rows go with it (ON DELETE CASCADE).
         try:
-            db_client.table("certifications").insert(
-                {
-                    "resume_id": resume_id,
-                    "name": cert.get("name"),
-                    "issuer": cert.get("issuer"),
-                    "date": cert.get("date"),
-                    "credential_id": cert.get("credential_id"),
-                    "link": cert.get("link"),
-                }
-            ).execute()
+            db_client.table("resumes").delete().eq("id", resume_id).execute()
         except Exception:
-            logger.warning("certifications insert failed for resume %s", resume_id, exc_info=True)
+            logger.exception("could not roll back partial resume %s", resume_id)
+        raise
 
+    contact = data.get("contact", {}) or {}
     # Optional sync for older UI paths that read profiles.
     try:
         db_client.table("profiles").upsert(
@@ -173,22 +179,6 @@ def insert_full_resume(data: dict[str, Any], user_id: str, resume_key: str) -> s
         logger.warning("profiles sync upsert failed for resume %s", resume_id, exc_info=True)
 
     return resume_id
-
-
-def _delete_other_resumes(user_id: str, keep_resume_id: str) -> None:
-    """Replace-on-upload: keep one resume per user.
-
-    All child tables (skills, experiences, skill_gaps, milestones, …) FK to
-    resumes with ON DELETE CASCADE, so dropping the old resume row also clears
-    every stale derived row — no orphans.
-    """
-    try:
-        db_client.table("resumes").delete()\
-            .eq("user_id", user_id)\
-            .neq("id", keep_resume_id)\
-            .execute()
-    except Exception:
-        logger.warning("failed to prune old resumes for user %s", user_id, exc_info=True)
 
 
 async def fetch_full_resume(resume_id: str) -> dict[str, Any]:
@@ -321,36 +311,21 @@ async def fetch_full_resume(resume_id: str) -> dict[str, Any]:
 
 @router.post("/")
 def parse_resume(
-    file: UploadFile | None = File(default=None),
-    resume_key: str | None = Form(default=None),
+    file: UploadFile = File(...),
     user_id: str = Depends(require_user_id),
 ):
     try:
-        resolved_resume_key = resume_key
-        pdf_bytes: bytes
-        if file is not None:
-            upload_bytes = file.file.read()
-            if not upload_bytes:
-                raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-            timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
-            object_path = f"{user_id}/{timestamp}_{_safe_filename(file.filename or 'resume.pdf')}"
-            upload_resume_file(object_path, upload_bytes)
-            resolved_resume_key = object_path
-            pdf_bytes = upload_bytes
-        elif resume_key:
-            try:
-                pdf_bytes = download_resume_file(resume_key)
-            except Exception as exc:
-                logger.warning("stored resume download failed for key %s", resume_key, exc_info=True)
-                raise HTTPException(status_code=404, detail="Stored resume not found.") from exc
-            resolved_resume_key = resume_key
-        else:
-            raise HTTPException(status_code=400, detail="Provide either file upload or resume_key.")
+        pdf_bytes = file.file.read()
+        if not pdf_bytes:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+        timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+        # The key always starts with the caller's id; nothing lets a client pick another user's file.
+        resume_key = f"{user_id}/{timestamp}_{_safe_filename(file.filename or 'resume.pdf')}"
+        upload_resume_file(resume_key, pdf_bytes)
 
         md_text = pdf_bytes_to_markdown(pdf_bytes)
         extracted = extract_structured_resume_data(md_text)
-        extracted_dict = extracted.model_dump(mode="json")
-        resume_id = insert_full_resume(extracted_dict, user_id, resolved_resume_key or "")
+        resume_id = insert_full_resume(extracted.model_dump(mode="json"), user_id, resume_key)
 
         return {"success": True, "message": "Resume parsed and stored successfully.", "resume_id": resume_id}
     except HTTPException:
@@ -462,7 +437,7 @@ async def update_profile(body: ProfileUpdate, user_id: str = Depends(require_use
         ).execute()
     except Exception as e:
         logger.exception("profile update failed for user %s", user_id)
-        raise HTTPException(status_code=500, detail=f"Profile update failed: {e}") from e
+        raise HTTPException(status_code=500, detail="Profile update failed.") from e
     return {"success": True, "target_role_id": body.target_role_id}
 
 
