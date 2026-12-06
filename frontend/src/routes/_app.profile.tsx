@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PagePlaceholder } from "@/components/atlas/compass-loader";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
@@ -7,7 +8,6 @@ import {
   MapPin,
   Mail,
   ExternalLink,
-  Loader2,
   X,
   Plus,
   Pencil,
@@ -140,9 +140,7 @@ function Profile() {
 
   if (loadingProfile || loadingSkills || loadingExperience || loadingEducation || loadingProjects) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PagePlaceholder />
     );
   }
 

@@ -369,3 +369,25 @@
   40% { clip-path: inset(-8px -8px calc(100% - 14px) -8px); }
   100% { clip-path: inset(-8px -8px -8px -8px); }
 }
+
+/* Loading compass: the rose swings, overshoots and settles like a needle finding north, then goes round again. */
+.compass-seek > svg {
+  animation: compass-seek 3.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  transform-origin: 50% 53%; /* the rose's hub sits just below the box centre */
+}
+@keyframes compass-seek {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(110deg); }
+  35% { transform: rotate(80deg); }
+  45% { transform: rotate(95deg); }
+  75% { transform: rotate(370deg); }
+  85% { transform: rotate(352deg); }
+  100% { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compass-seek > svg { animation: compass-fade 1.6s ease-in-out infinite alternate; }
+}
+@keyframes compass-fade {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}

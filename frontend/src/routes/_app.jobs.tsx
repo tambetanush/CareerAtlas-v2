@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CompassSpin, PagePlaceholder, WAIT_STEPS, WaitCard } from "@/components/atlas/compass-loader";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, MapPin, X, Check, Loader2, BarChart3, ArrowUpRight } from "lucide-react";
+import { Search, MapPin, X, Check, BarChart3, ArrowUpRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { NoProfileView } from "@/components/no-profile-view";
@@ -65,9 +66,7 @@ function Jobs() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PagePlaceholder />
     );
   }
 
@@ -135,7 +134,7 @@ function Jobs() {
           >
             {runJobResearch.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CompassSpin className="mr-2" />
                 Finding jobs...
               </>
             ) : (
@@ -193,6 +192,8 @@ function Jobs() {
         </div>
       </motion.div>
 
+      {runJobResearch.isPending && <WaitCard steps={WAIT_STEPS.jobs} note="Usually under a minute." />}
+
       {view === "deck" && filtered.length > 0 && (
         <motion.div variants={fadeUp}>
           <MatchDeck jobs={filtered} onOpen={setOpenJob} />
@@ -203,7 +204,7 @@ function Jobs() {
         {view === "list" && filtered.map((job) => (
           <JobCard key={job.job_id} job={job} onOpen={() => setOpenJob(job)} />
         ))}
-        {filtered.length === 0 && (
+        {filtered.length === 0 && !runJobResearch.isPending && (
           <div className="paper p-10 text-center text-sm text-muted-foreground">
             {jobs.length > 0 ? (
               "No jobs match your filters."
@@ -424,7 +425,7 @@ function MatchDeck({ jobs, onOpen }: { jobs: JobResult[]; onOpen: (job: JobResul
               transition={{ duration: reduce ? 0 : 0.6, ease: [0.4, 0, 0.2, 1] }}
             >
               {/* Front: the role and how well you match it. */}
-              <article className={face} aria-hidden={flipped}>
+              <article className={cn(face, flipped && "pointer-events-none")} aria-hidden={flipped}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="font-spine text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -481,7 +482,7 @@ function MatchDeck({ jobs, onOpen }: { jobs: JobResult[]; onOpen: (job: JobResul
               </article>
 
               {/* Back: what you already carry and what's missing. */}
-              <article className={`${face} [transform:rotateY(180deg)]`} aria-hidden={!flipped}>
+              <article className={cn(face, "[transform:rotateY(180deg)]", !flipped && "pointer-events-none")} aria-hidden={!flipped}>
                 <h3 className="font-display text-lg font-semibold">{job.title}</h3>
                 <div className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
                   <div>
@@ -565,8 +566,10 @@ function JobDrawer({ job, onClose }: { job: JobResult; onClose: () => void }) {
       <div className="absolute inset-0 bg-foreground/30 backdrop-blur-sm" />
       <aside
         onClick={(e) => e.stopPropagation()}
-        className="paper relative ml-auto h-full w-full max-w-md overflow-y-auto p-6 sm:p-8"
+        className="paper relative ml-auto h-full w-full max-w-md"
       >
+        {/* Scroll inside the sheet: .paper's ::before would scroll away on an overflow element. */}
+        <div className="h-full overflow-y-auto p-6 sm:p-8">
         <button
           onClick={onClose}
           className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-border bg-background hover:bg-muted"
@@ -653,6 +656,7 @@ function JobDrawer({ job, onClose }: { job: JobResult; onClose: () => void }) {
           >
             Save for later
           </Button>
+        </div>
         </div>
       </aside>
     </div>

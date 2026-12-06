@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { CompassSpin, PagePlaceholder, WAIT_STEPS, WaitCard } from "@/components/atlas/compass-loader";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useGapAnalysis, useProfile, useTargetRoles, useRunGapAnalysis } from "@/hooks/queries";
@@ -73,9 +74,7 @@ function Gaps() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PagePlaceholder />
     );
   }
 
@@ -107,7 +106,7 @@ function Gaps() {
         >
           {runGap.isPending ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing…
+              <CompassSpin className="mr-2" /> Analyzing…
             </>
           ) : (
             <>
@@ -116,6 +115,8 @@ function Gaps() {
           )}
         </Button>
       </motion.div>
+
+      {runGap.isPending && <WaitCard steps={WAIT_STEPS.gaps} note="Usually under a minute." />}
 
       <motion.ol className="space-y-4" variants={listStagger}>
         {sorted.map((g: any, i: number) => (
@@ -157,7 +158,7 @@ function Gaps() {
             </div>
           </motion.li>
         ))}
-        {sorted.length === 0 && (
+        {sorted.length === 0 && !runGap.isPending && (
           <div className="paper p-10 text-center">
             <Sparkles className="mx-auto h-8 w-8 text-coral" />
             <p className="mt-3 text-sm text-muted-foreground">
@@ -171,7 +172,7 @@ function Gaps() {
             >
               {runGap.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing…
+                  <CompassSpin className="mr-2" /> Analyzing…
                 </>
               ) : (
                 <>

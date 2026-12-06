@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { CompassSpin } from "@/components/atlas/compass-loader";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Cpu, Loader2 } from "lucide-react";
+import { Check, Cpu } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -153,7 +154,7 @@ export function AiProviderPanel() {
           <Check className="mr-1 h-4 w-4" /> Save
         </Button>
         <Button onClick={onTest} variant="outline" disabled={testing} className="rounded-full">
-          {testing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+          {testing ? <CompassSpin className="mr-1" /> : null}
           Test connection
         </Button>
       </div>

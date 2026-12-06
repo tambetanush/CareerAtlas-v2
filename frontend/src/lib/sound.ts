@@ -73,6 +73,8 @@ function tick(ac: AudioContext, at: number, freq: number, gain: number) {
 
 export function playSound(kind: SoundKind) {
   if (!on || typeof window === "undefined") return;
+  // Browsers block audio until a click/key; scroll-triggered sounds before that would queue up and burst.
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   try {
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") void ctx.resume();

@@ -32,7 +32,7 @@ const CORNERS = {
 /** A piece of torn map: paper, with its quarter of the treasure map faintly behind. */
 function PieceSheet({ index, children, className }: { index: number; children: ReactNode; className?: string }) {
   return (
-    <div className={cn("paper overflow-hidden p-6 sm:p-8", className)}>
+    <div className={cn("paper p-6 sm:p-8", className)}>
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.12]">
         <HeroMap className={cn("absolute h-[200%] w-[200%]", MAP_QUARTER[index % 4])} />
       </div>

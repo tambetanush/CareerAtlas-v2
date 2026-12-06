@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Loader2, RotateCcw } from "lucide-react";
+import { PagePlaceholder } from "@/components/atlas/compass-loader";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import { CompassLogo } from "@/components/atlas/compass-logo";
 import { BurntHoleIcon, FoldedMapIcon, QuillIcon, XMarkIcon } from "@/components/atlas/map-icons";
 import { motion } from "motion/react";
@@ -27,10 +28,7 @@ function Dashboard() {
 
   if (loadingProfile || loadingRoadmap || loadingGaps || loadingJobs || loadingRoles) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <span className="ml-3 text-muted-foreground">Loading your personalized dashboard...</span>
-      </div>
+      <PagePlaceholder cards={4} />
     );
   }
 

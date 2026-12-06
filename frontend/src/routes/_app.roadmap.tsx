@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CompassSpin, PagePlaceholder, WAIT_STEPS, WaitCard } from "@/components/atlas/compass-loader";
 import { useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -7,9 +8,7 @@ import {
   Clock,
   BookOpen,
   Sparkles,
-  Loader2,
   RotateCcw,
-  SkipForward,
   Wand2,
   ExternalLink,
   ShieldCheck,
@@ -94,9 +93,7 @@ function Roadmap() {
 
   if (isLoading || profileLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PagePlaceholder />
     );
   }
 
@@ -149,7 +146,7 @@ function Roadmap() {
         >
           {researching ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Researching…
+              <CompassSpin className="mr-2" /> Researching…
             </>
           ) : (
             <>
@@ -178,7 +175,9 @@ function Roadmap() {
         </div>
       )}
 
-      {roadmap.length === 0 && !gapHint && (
+      {researching && <WaitCard steps={WAIT_STEPS.research} note="Deep research takes about a minute. You can stay on this page." />}
+
+      {roadmap.length === 0 && !gapHint && !researching && (
         <div className="paper p-10 text-center">
           <Sparkles className="mx-auto h-8 w-8 text-coral" />
           <p className="mt-3 text-sm text-muted-foreground">

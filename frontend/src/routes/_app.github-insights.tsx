@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { PagePlaceholder } from "@/components/atlas/compass-loader";
 import { useEffect, useState, type ReactNode } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2, Check, X, Undo2 } from "lucide-react"
+import { Check, X, Undo2 } from "lucide-react"
 import { InkArrowIcon, LogbookIcon } from "@/components/atlas/map-icons"
 import { cn } from "@/lib/utils"
 
@@ -12,6 +13,12 @@ import { apiClient } from "@/lib/api"
 import { playSound } from "@/lib/sound";
 
 export const Route = createFileRoute("/_app/github-insights")({
+  head: () => ({
+    meta: [
+      { title: "GitHub logbook - CareerAtlas" },
+      { name: "description", content: "Skills matched from your code, with the evidence behind each one." },
+    ],
+  }),
   component: GithubInsightsPage,
 })
 
@@ -62,7 +69,7 @@ function GithubInsightsPage() {
   })
 
   if (isLoading) {
-    return <div className="flex justify-center p-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
+    return <PagePlaceholder cards={2} />
   }
 
   const profile = data?.profile
@@ -245,10 +252,12 @@ function Logbook({
   added: number
   review: number
 }) {
-  const [spread, setSpread] = useState(0)
+  const [rawSpread, setSpread] = useState(0)
   const [dir, setDir] = useState(1)
   const reduce = useReducedMotion()
   const total = repos.length + 1
+  // Re-analysis can return fewer repos; keep the open page in range.
+  const spread = Math.min(rawSpread, total - 1)
 
   const turnTo = (s: number) => {
     if (s < 0 || s >= total || s === spread) return
@@ -401,7 +410,7 @@ function Logbook({
           className="relative grid overflow-hidden lg:grid-cols-2"
           style={{ perspective: 1800 }}
         >
-          <AnimatePresence initial={false} mode="popLayout">
+          <AnimatePresence initial={false}>
             <motion.div key={`l${spread}`} className="border-b border-black/10 lg:border-b-0 lg:border-r" {...swing("left")}>
               <Page side="left" folio={spread * 2 + 1}>{left}</Page>
             </motion.div>
