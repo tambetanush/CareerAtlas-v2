@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from app.dependencies.pinecone import get_pinecone_index
 from app.gap_analysis.ai_services import ai_service
 from app.gap_analysis.hybrid_retrieval import resolve_role_slug, ROLE_SLUG_MAP
-from app.utils.llm_factory import get_runnable
+from app.utils.llm_factory import get_runnable, llm_override
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +107,12 @@ async def ensure_role_taxonomy(role_title: str) -> str:
     except Exception as e:
         logger.warning("taxonomy probe failed for %s: %s", role_slug, e)
 
-    rows = await _generate_rows(role_title)
+    # Shared rows every user will retrieve: always build them with the server model, never a user's.
+    token = llm_override.set(None)
+    try:
+        rows = await _generate_rows(role_title)
+    finally:
+        llm_override.reset(token)
     if not rows:
         return "unavailable"
 

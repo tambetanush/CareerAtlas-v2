@@ -1,18 +1,27 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
-import { Loader2, Github } from "lucide-react"
-
-// Assume we have an apiClient
+import { Github } from "lucide-react"
+import { toast } from "sonner"
+import { CompassLoader, PagePlaceholder, WaitCard, WAIT_STEPS } from "@/components/atlas/compass-loader"
+import { LogbookIcon } from "@/components/atlas/map-icons"
+import { cn } from "@/lib/utils"
 import { apiClient } from "@/lib/api"
 
 export const Route = createFileRoute("/_app/github")({
+  head: () => ({
+    meta: [
+      { title: "Connect GitHub - CareerAtlas" },
+      { name: "description", content: "Pick the repositories CareerAtlas reads to match your code to skills." },
+    ],
+  }),
   component: GithubConnectPage,
 })
+
+const MAX_REPOS = 10
 
 function GithubConnectPage() {
   const navigate = useNavigate()
@@ -38,7 +47,8 @@ function GithubConnectPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["github-insights"] })
       navigate({ to: "/github-insights" })
-    }
+    },
+    onError: (err: any) => toast.error("Repository analysis failed", { description: err?.message }),
   })
 
   const handleConnect = () => {
@@ -64,72 +74,101 @@ function GithubConnectPage() {
   }
 
   if (statusLoading) {
-    return <div className="flex justify-center p-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
+    return <PagePlaceholder cards={1} />
   }
 
   if (!statusData?.connected) {
     return (
-      <div className="container max-w-2xl py-12">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Github className="w-6 h-6" /> Connect GitHub</CardTitle>
-            <CardDescription>Connect your GitHub account to analyze your repositories and technical capabilities.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={handleConnect} className="w-full">
-              <Github className="w-4 h-4 mr-2" /> Continue with GitHub
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="paper mx-auto max-w-2xl space-y-5 p-8 text-center sm:p-10">
+        <p className="font-spine text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Ship's logbook</p>
+        <LogbookIcon className="mx-auto h-14 w-14 text-primary" />
+        <h1 className="font-display text-3xl font-bold tracking-tight">Connect GitHub</h1>
+        <p className="mx-auto max-w-md text-muted-foreground">
+          We read the repositories you choose and match your code to skills, so your profile shows what you've actually built.
+        </p>
+        <Button onClick={handleConnect} className="rounded-full bg-coral text-coral-foreground shadow-warm hover:bg-coral/90">
+          <Github className="mr-2 h-4 w-4" /> Continue with GitHub
+        </Button>
       </div>
     )
   }
 
+  const repos: any[] = reposData?.repos ?? []
+  const full = selectedRepos.length >= MAX_REPOS
+
   return (
-    <div className="container max-w-3xl py-12 space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Select Repositories</h1>
-        <p className="text-muted-foreground mt-2">
-          We found {reposData?.repos?.length || 0} top repositories you own or contributed to.
-          Select up to 10 for deep analysis to enhance your career profile.
+        <h1 className="flex items-center gap-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <LogbookIcon className="h-9 w-9 text-primary" /> Select repositories
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          {reposLoading
+            ? "Looking up the repositories you own or contributed to."
+            : `We found ${repos.length} repositories you own or contributed to. Pick up to ${MAX_REPOS} for a closer look.`}
         </p>
       </div>
 
-      {reposLoading ? (
-        <div className="flex justify-center p-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
+      {analyzeMutation.isPending ? (
+        <WaitCard steps={WAIT_STEPS.github} note="This can take a minute or two for larger repositories." />
+      ) : reposLoading ? (
+        <CompassLoader label="Fetching your repositories…" />
       ) : (
         <Card>
           <CardContent className="p-0">
-            <div className="divide-y">
-              {reposData?.repos?.map((repo: any) => (
-                <div key={repo.name} className="flex items-start space-x-4 p-4 hover:bg-muted/50 transition-colors">
-                  <Checkbox
-                    id={`repo-${repo.name}`}
-                    checked={selectedRepos.includes(repo.name)}
-                    onCheckedChange={() => handleToggleRepo(repo.name)}
-                    className="mt-1"
-                  />
-                  <div className="flex-1 space-y-1">
-                    <Label htmlFor={`repo-${repo.name}`} className="text-base font-medium cursor-pointer">
-                      {repo.name} {repo.isOwner ? <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">Owner</span> : <span className="ml-2 text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full">Contributor</span>}
-                    </Label>
-                    <p className="text-sm text-muted-foreground line-clamp-1">{repo.description || "No description"}</p>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      {repo.primaryLanguage && <span>{repo.primaryLanguage}</span>}
-                      <span>★ {repo.stargazerCount}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ul className="divide-y divide-border/60">
+              {repos.map((repo) => {
+                const checked = selectedRepos.includes(repo.name)
+                return (
+                  <li key={repo.name}>
+                    <label
+                      htmlFor={`repo-${repo.name}`}
+                      className={cn(
+                        "flex cursor-pointer items-start gap-4 p-4 transition-colors hover:bg-gold/10",
+                        checked && "bg-coral/[0.06]",
+                        !checked && full && "cursor-not-allowed opacity-60",
+                      )}
+                    >
+                      <Checkbox
+                        id={`repo-${repo.name}`}
+                        checked={checked}
+                        disabled={!checked && full}
+                        onCheckedChange={() => handleToggleRepo(repo.name)}
+                        className="mt-1"
+                      />
+                      <span className="min-w-0 flex-1 space-y-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-display text-base font-semibold">{repo.name}</span>
+                          <span className={cn(
+                            "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+                            repo.isOwner ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+                          )}>
+                            {repo.isOwner ? "Owner" : "Contributor"}
+                          </span>
+                        </span>
+                        <span className="line-clamp-1 block text-sm text-muted-foreground">{repo.description || "No description"}</span>
+                        <span className="flex items-center gap-4 text-xs text-muted-foreground">
+                          {repo.primaryLanguage && <span>{repo.primaryLanguage}</span>}
+                          <span aria-label={`${repo.stargazerCount} stars`}>★ {repo.stargazerCount}</span>
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                )
+              })}
+              {repos.length === 0 && (
+                <li className="p-8 text-center text-sm text-muted-foreground">No repositories found on this GitHub account.</li>
+              )}
+            </ul>
           </CardContent>
-          <CardFooter className="p-4 border-t bg-muted/20 flex justify-between items-center">
-            <span className="text-sm text-muted-foreground">{selectedRepos.length} selected</span>
+          <CardFooter className="flex items-center justify-between border-t border-border/60 p-4">
+            <span className="text-sm text-muted-foreground">{selectedRepos.length} of {MAX_REPOS} selected</span>
             <Button
               onClick={() => analyzeMutation.mutate(selectedRepos)}
-              disabled={selectedRepos.length === 0 || analyzeMutation.isPending}
+              disabled={selectedRepos.length === 0}
+              className="rounded-full bg-coral text-coral-foreground hover:bg-coral/90"
             >
-              {analyzeMutation.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Analyzing...</> : "Analyze Selected"}
+              Analyze selected
             </Button>
           </CardFooter>
         </Card>

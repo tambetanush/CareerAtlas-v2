@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 from typing import Any
@@ -9,7 +10,8 @@ from app.dependencies.auth import require_user_id
 from app.dependencies.database import db_client
 from app.job_hunter.agent import job_finder_agent
 from app.job_hunter.schemas import JobExplanation, JobResult, JobSearchResponse, ScoreBreakdown
-from app.utils.resumes import latest_resume_id
+from app.resume_extraction.router import fetch_full_resume
+from app.utils.resumes import latest_resume_id, user_skills as shared_user_skills
 
 logger = logging.getLogger(__name__)
 
@@ -164,28 +166,20 @@ def _row_to_job_result(row: dict[str, Any]) -> JobResult:
     )
 
 
-def _insert_job_match(row: dict[str, Any]) -> None:
+_LEGACY_DROP = {"job_id", "query_role", "user_location_preference", "score_json", "explanation_json"}
+
+
+def _insert_job_matches(rows: list[dict[str, Any]]) -> list[str]:
+    """Insert all rows in one call; returns their ids. Falls back to the legacy columns."""
+    if not rows:
+        return []
     try:
-        db_client.table("job_matches").insert(row).execute()
-        return
+        resp = db_client.table("job_matches").insert(rows).execute()
     except Exception:
-        logger.warning(
-            "job_matches insert failed with structured columns; retrying legacy shape",
-            exc_info=True,
-        )
-        legacy_row = {
-            key: value
-            for key, value in row.items()
-            if key
-            not in {
-                "job_id",
-                "query_role",
-                "user_location_preference",
-                "score_json",
-                "explanation_json",
-            }
-        }
-        db_client.table("job_matches").insert(legacy_row).execute()
+        logger.warning("job_matches insert failed with structured columns; retrying legacy shape", exc_info=True)
+        legacy = [{k: v for k, v in r.items() if k not in _LEGACY_DROP} for r in rows]
+        resp = db_client.table("job_matches").insert(legacy).execute()
+    return [r["id"] for r in resp.data or []]
 
 
 @router.post("/", response_model=JobSearchResponse)
@@ -209,136 +203,33 @@ def research_jobs(req: ResearchJobsRequest, user_id: str = Depends(require_user_
             raise HTTPException(status_code=400, detail="Run resume extraction first")
 
         # 3) Pull profile/location and resume context from normalized schema.
-        resume_row_resp = (
-            db_client.table("resumes")
-            .select("headline,summary")
-            .eq("id", resume_id)
-            .limit(1)
-            .execute()
-        )
-        resume_row = (resume_row_resp.data or [{}])[0]
+        full = asyncio.run(fetch_full_resume(resume_id))  # batched reads; this sync route runs in a worker thread
+        _, location = _resolve_profile_context(user_id)
 
-        location = "Remote"
-        try:
-            profile_resp = (
-                db_client.table("profiles")
-                .select("location")
-                .eq("user_id", user_id)
-                .limit(1)
-                .execute()
-            )
-            if profile_resp.data and profile_resp.data[0].get("location"):
-                location = profile_resp.data[0]["location"]
-        except Exception:
-            logger.warning("profile location lookup failed for user %s", user_id, exc_info=True)
-
-        if location == "Remote":
-            try:
-                contact_resp = (
-                    db_client.table("contacts")
-                    .select("location")  # contacts has no city/country columns
-                    .eq("resume_id", resume_id)
-                    .limit(1)
-                    .execute()
-                )
-                if contact_resp.data:
-                    contact = contact_resp.data[0]
-                    location = (
-                        contact.get("location")
-                        or contact.get("city")
-                        or contact.get("country")
-                        or "Remote"
-                    )
-            except Exception:
-                logger.warning("contact location lookup failed for resume %s", resume_id, exc_info=True)
-
-        skills_resp = (
-            db_client.table("skills")
-            .select("skill")
-            .eq("resume_id", resume_id)
-            .execute()
-        )
-        langs_resp = (
-            db_client.table("programming_languages")
-            .select("language")
-            .eq("resume_id", resume_id)
-            .execute()
-        )
-
-        user_skills = [row["skill"] for row in (skills_resp.data or []) if row.get("skill")]
-        user_skills.extend([row["language"] for row in (langs_resp.data or []) if row.get("language")])
-
-        # JOB-1: confirmed GitHub skills count toward job matching too (parity with
-        # gap analysis). Only confirmed=true — quarantined guesses never inflate matches.
-        try:
-            gh_resp = (
-                db_client.table("github_skill_evidence")
-                .select("skill")
-                .eq("user_id", user_id)
-                .eq("confirmed", True)
-                .execute()
-            )
-            user_skills.extend([r["skill"] for r in (gh_resp.data or []) if r.get("skill")])
-        except Exception:
-            # github optional — never block a job search on it, but log it.
-            logger.warning("github skill lookup failed for user %s", user_id, exc_info=True)
-
-        # Dedupe (resume ∪ GitHub can overlap) while preserving order.
-        user_skills = list(dict.fromkeys(user_skills))
-
+        user_skills = shared_user_skills(user_id, resume_id)
         if not user_skills:
             raise HTTPException(status_code=400, detail="No skills found. Re-run resume extraction.")
 
-        exp_resp = (
-            db_client.table("experiences")
-            .select("id,title,company,start_date,end_date")
-            .eq("resume_id", resume_id)
-            .execute()
-        )
-        exp_rows = exp_resp.data or []
-        exp_items = []
-        for e in exp_rows:
-            bullets_resp = (
-                db_client.table("experience_bullets")
-                .select("bullet")
-                .eq("experience_id", e["id"])
-                .execute()
-            )
-            exp_items.append(
-                {
-                    "title": e.get("title"),
-                    "company": e.get("company"),
-                    "start_date": e.get("start_date"),
-                    "end_date": e.get("end_date"),
-                    "description_bullets": [b.get("bullet") for b in (bullets_resp.data or []) if b.get("bullet")],
-                }
-            )
-
-        proj_resp = (
-            db_client.table("projects")
-            .select("name,description")
-            .eq("resume_id", resume_id)
-            .execute()
-        )
-        projects = proj_resp.data or []
-
-        edu_resp = (
-            db_client.table("education")
-            .select("degree,institution")
-            .eq("resume_id", resume_id)
-            .execute()
-        )
-        education = edu_resp.data or []
+        exp_items = [
+            {
+                "title": e.get("title"),
+                "company": e.get("company"),
+                "start_date": e.get("start_date"),
+                "end_date": e.get("end_date"),
+                "description_bullets": [b for b in e.get("description_bullets", []) if b],
+            }
+            for e in full["experience"]
+        ]
 
         # 4) Run Adzuna + Jina + Gemini pipeline.
         resume_payload = {
             "skills": [s for s in user_skills if s],
-            "programming_languages": [row["language"] for row in (langs_resp.data or []) if row.get("language")],
-            "headline": resume_row.get("headline") or "",
+            "programming_languages": full["programming_languages"],
+            "headline": full.get("headline") or "",
             "experience": exp_items,
-            "education": education,
-            "projects": projects,
-            "summary": resume_row.get("summary") or "",
+            "education": [{"degree": e.get("degree"), "institution": e.get("institution")} for e in full["education"]],
+            "projects": [{"name": p.get("name"), "description": p.get("description")} for p in full["projects"]],
+            "summary": full.get("summary") or "",
         }
         parsed = job_finder_agent(
             resume=resume_payload,
@@ -348,7 +239,7 @@ def research_jobs(req: ResearchJobsRequest, user_id: str = Depends(require_user_
         )
 
         # 5) Persist jobs using the legacy flat columns plus the structured payload.
-        db_client.table("job_matches").delete().eq("user_id", user_id).execute()
+        rows = []
         for job in parsed.jobs:
             payload = job.model_dump()
             insert_row = {
@@ -371,7 +262,13 @@ def research_jobs(req: ResearchJobsRequest, user_id: str = Depends(require_user_
                 "score_json": payload.get("score"),
                 "explanation_json": payload.get("explanation"),
             }
-            _insert_job_match(insert_row)
+            rows.append(insert_row)
+        # Insert first, then drop the older rows: a failed insert keeps the previous matches.
+        new_ids = _insert_job_matches(rows)
+        stale = db_client.table("job_matches").delete().eq("user_id", user_id)
+        if new_ids:
+            stale = stale.not_.in_("id", new_ids)
+        stale.execute()
 
         return parsed
 
@@ -379,7 +276,7 @@ def research_jobs(req: ResearchJobsRequest, user_id: str = Depends(require_user_
         raise
     except Exception as e:
         logger.exception("research_jobs failed for user %s", user_id)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise HTTPException(status_code=500, detail="Job search failed. Please try again.") from e
 
 
 @router.get("/", response_model=JobSearchResponse)
@@ -395,7 +292,7 @@ def list_job_matches(user_id: str = Depends(require_user_id)):
         )
     except Exception as e:
         logger.exception("job_matches lookup failed for user %s", user_id)
-        raise HTTPException(status_code=500, detail=f"Lookup failed: {e}") from e
+        raise HTTPException(status_code=500, detail="Could not load saved job matches.") from e
 
     rows = resp.data or []
     query_role, location = _resolve_profile_context(user_id)

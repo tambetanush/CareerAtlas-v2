@@ -257,6 +257,7 @@ async def analyze_repository(
         "inferred_skills": [],
         "languages": languages,
         **commit_stats,
+        "failed": True,  # the router must not save this over an earlier good analysis
     }
     try:
         async with llm_slots or contextlib.nullcontext():
@@ -269,7 +270,8 @@ async def analyze_repository(
                 "file_contents": file_contents,
             })
         skills = _filter_evidence(result.inferred_skills, selected_files, languages)
-        return {**base, "summary": result.summary, "coding_behavior": result.coding_behavior, "inferred_skills": skills}
+        return {**base, "summary": result.summary, "coding_behavior": result.coding_behavior,
+                "inferred_skills": skills, "failed": False}
     except Exception as e:
         logger.error(f"Failed to analyze repo {repo.name}: {e}")
         return base
@@ -301,10 +303,12 @@ async def analyze_selected_repositories(user_id: str, repos: List[str], access_t
     try:
         overall_result: ProfileAnalysisResult = await chain.ainvoke({"repo_analyses": repo_analyses_text})
         summary, behavior = overall_result.overall_summary, overall_result.overall_coding_behavior
+        summary_failed = False
     except Exception:
         # Per-repo results are still worth returning when only the summary call fails.
         logger.exception("GitHub profile summary failed")
         summary = behavior = "Profile summary unavailable right now."
+        summary_failed = True
 
     # Deduplicated skill-name list (display only — the source of truth is per-repo evidence).
     display_skills = sorted({s.skill for a in analyses for s in a["inferred_skills"]})
@@ -315,5 +319,6 @@ async def analyze_selected_repositories(user_id: str, repos: List[str], access_t
             "summary": summary,
             "coding_behavior": behavior,
             "skills": display_skills,
+            "failed": summary_failed,
         },
     }

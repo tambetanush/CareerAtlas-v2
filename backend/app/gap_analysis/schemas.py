@@ -71,7 +71,8 @@ class GapAnalysisResponse(BaseModel):
 
 
 class AnalyzeGapsRequest(BaseModel):
-    target_role_title: str
+    # Free text that becomes a shared Pinecone taxonomy: keep it short.
+    target_role_title: str = Field(min_length=2, max_length=80)
     force: Optional[bool] = False
 
 

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router"
+import { CompassLoader } from "@/components/atlas/compass-loader";
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Loader2 } from "lucide-react"
 import { apiClient } from "@/lib/api"
 import { z } from "zod"
 
@@ -47,10 +47,7 @@ function GithubCallbackPage() {
 
   return (
     <div className="flex h-screen w-screen items-center justify-center">
-      <div className="text-center space-y-4">
-        <Loader2 className="animate-spin w-12 h-12 text-primary mx-auto" />
-        <h2 className="text-xl font-medium">Connecting your GitHub account...</h2>
-      </div>
+      <CompassLoader label="Linking your GitHub account…" />
     </div>
   )
 }

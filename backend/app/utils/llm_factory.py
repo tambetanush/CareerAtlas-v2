@@ -14,13 +14,11 @@ vLLM, OpenRouter — anything that speaks the OpenAI chat API).
 """
 import logging
 from contextvars import ContextVar
-from functools import lru_cache
 from typing import Any
 
 from langchain_anthropic import ChatAnthropic
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
-from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
 from langchain_openai import ChatOpenAI
 
 from app.config import settings
@@ -55,12 +53,17 @@ def default_model(provider: str) -> str:
     }[provider]
 
 
+def _user_pays(cfg: dict) -> bool:
+    """True when the request brings its own key or its own model server."""
+    return bool(cfg.get("api_key") or (cfg["provider"] == "openai_compatible" and cfg.get("base_url")))
+
+
 def _build(cfg: dict, temperature: float, gemini_key: str | None = None):
     provider = cfg["provider"]
     user_key = cfg.get("api_key")
     # A user may only choose the model when they pay for it (own key or own endpoint);
     # with the server's key the server's model is used, so nobody can pick a pricier one.
-    model = cfg.get("model") if (user_key or provider == "openai_compatible") else None
+    model = cfg.get("model") if _user_pays(cfg) else None
     model = model or default_model(provider)
 
     if provider == "anthropic":
@@ -89,10 +92,12 @@ def _build(cfg: dict, temperature: float, gemini_key: str | None = None):
         base_url = cfg.get("base_url") or settings.openai_compatible_base_url
         if not base_url:
             raise ValueError("No base URL set for the OpenAI-compatible provider.")
+        # The server's key only ever goes to the server's own endpoint, never to a user-supplied URL.
+        server_key = None if cfg.get("base_url") else settings.openai_compatible_api_key
         return ChatOpenAI(
             model=model, base_url=base_url,
             # Local servers ignore the key but the client requires a non-empty one.
-            api_key=user_key or settings.openai_compatible_api_key or "not-needed",
+            api_key=user_key or server_key or "not-needed",
             temperature=temperature, timeout=120.0, max_retries=_SDK_RETRIES,
         )
     raise ValueError(f"Unknown LLM provider: {provider}")
@@ -170,28 +175,5 @@ def describe_active() -> dict:
     override = llm_override.get()
     provider = override["provider"] if override else settings.llm_provider
     cfg = override or {"provider": provider}
-    model = cfg.get("model") if (cfg.get("api_key") or provider == "openai_compatible") else None
+    model = cfg.get("model") if _user_pays(cfg) else None
     return {"provider": provider, "model": model or default_model(provider), "user_override": bool(override)}
-
-
-@lru_cache()
-def get_groq_model(model_name: str | None = None, temperature: float = 0.2):
-    """Server-key Groq model. Kept for scripts; agents should use get_runnable()."""
-    return ChatGroq(
-        model=model_name or settings.groq_model,
-        groq_api_key=settings.groq_api_key,
-        temperature=temperature,
-    )
-
-
-@lru_cache()
-def get_huggingface_model(repo_id: str = "mistralai/Mistral-7B-Instruct-v0.2"):
-    """
-    Returns a configured HuggingFace model instance. Good for auxiliary subtasks.
-    """
-    llm = HuggingFaceEndpoint(
-        repo_id=repo_id,
-        temperature=0.2,
-        huggingfacehub_api_token=settings.huggingface_api_key
-    )
-    return ChatHuggingFace(llm=llm)

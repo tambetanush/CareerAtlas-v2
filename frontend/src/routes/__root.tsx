@@ -69,6 +69,12 @@ export const Route = createRootRoute({
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IM+Fell+English:ital@0;1&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -97,19 +103,18 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/context/auth-context";
-import { ThemeProvider } from "@/context/theme-context";
+import { PaperDefs } from "@/components/atlas/paper-defs";
 
 const queryClient = new QueryClient();
 
 function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          <Outlet />
-          <Toaster position="top-right" richColors />
-        </AuthProvider>
-      </ThemeProvider>
+      <AuthProvider>
+        <PaperDefs />
+        <Outlet />
+        <Toaster />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

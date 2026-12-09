@@ -1,15 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Compass, FileText, Sparkles, Upload, Github } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileText, Sparkles, Upload, Github } from "lucide-react";
+import { WaxSeal } from "@/components/atlas/wax-seal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useAuth } from "@/context/auth-context";
-import { useTargetRoles, useUploadResume, useSubmitManualResume, useRunGapAnalysis, useLatestResume, useAllResumes, useSelectResume } from "@/hooks/queries";
+import { useProfile, useTargetRoles, useUploadResume, useSubmitManualResume, useRunGapAnalysis, useLatestResume, useAllResumes, useSelectResume } from "@/hooks/queries";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ThemeSelector } from "@/components/theme-selector";
+import { SpineBar, SpineBand, giltAction } from "@/components/atlas/spine-bar";
 import { ManualResumeForm } from "@/components/manual-resume-form";
 
 export const Route = createFileRoute("/onboarding")({
@@ -44,8 +45,18 @@ function Onboarding() {
   }, [user, signInWithGoogle]);
 
   const latestResume = useLatestResume();
+  const { data: profile } = useProfile();
   const uploadMutation = useUploadResume();
   const onboardCheckDone = useRef(false);
+
+  // Returning users with a resume and a target role go straight to the dashboard.
+  // `?restart` (the dashboard's "Start over" link) keeps them here on purpose.
+  useEffect(() => {
+    if (onboardCheckDone.current || !user || !profile) return;
+    onboardCheckDone.current = true;
+    const restart = new URLSearchParams(window.location.search).has("restart");
+    if (!restart && profile.target_role_id) navigate({ to: "/dashboard", replace: true });
+  }, [user, profile, navigate]);
   
   const { data: allResumes = [] } = useAllResumes();
   const selectMutation = useSelectResume();
@@ -132,57 +143,63 @@ function Onboarding() {
 
   return (
     <div className="min-h-screen bg-gradient-hero">
-      <header className="mx-auto flex max-w-3xl items-center justify-between px-4 py-5 sm:px-6">
-        <a href="/" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-soft">
-            <Compass className="h-5 w-5" />
-          </span>
-          CareerAtlas
-        </a>
-        <div className="flex items-center gap-4">
-          <ThemeSelector />
-          <span className="text-xs text-muted-foreground">
+      <SpineBar>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="gilt text-[11px] uppercase tracking-[0.16em] opacity-80">
             Step {step + 1} of {STEPS.length}
           </span>
           {user && step > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => signOut()} className="h-8 text-xs text-muted-foreground hover:text-foreground">
-              Sign out
-            </Button>
+            <>
+              <SpineBand className="hidden sm:block" />
+              <button type="button" onClick={() => signOut()} className={`${giltAction} opacity-80 hover:bg-white/5 hover:opacity-100`}>
+                Sign out
+              </button>
+            </>
           )}
         </div>
-      </header>
+      </SpineBar>
 
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        {/* Stepper */}
-        <div className="mb-8 flex items-center gap-2">
-          {STEPS.map((label, i) => (
-            <div key={label} className="flex flex-1 items-center gap-2">
-              <div
-                className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors",
-                  i < step
-                    ? "bg-success text-success-foreground"
-                    : i === step
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
+      <div className="mx-auto max-w-3xl px-4 pt-8 sm:px-6">
+        {/* Stepper: the charter's articles. Each one agreed gets a small wax seal. */}
+        <ol className="mb-8 flex items-center gap-2" aria-label="Charter articles">
+          {STEPS.map((label, i) => {
+            const done = i < step || (i === 0 && !!user && !disableAuth);
+            return (
+              <li key={label} className="flex flex-1 items-center gap-2" aria-current={i === step ? "step" : undefined}>
+                {done ? (
+                  <WaxSeal size="sm" label={`${label} done`} />
+                ) : (
+                  <span
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-full border font-display text-xs font-semibold",
+                      i === step ? "border-foreground/70 text-foreground" : "border-dashed border-foreground/30 text-muted-foreground",
+                    )}
+                  >
+                    {ROMAN[i]}
+                  </span>
                 )}
-              >
-                {i < step || (i === 0 && user) ? <Check className="h-4 w-4" /> : i + 1}
-              </div>
-              <span
-                className={cn(
-                  "hidden text-xs font-medium sm:inline",
-                  i === step ? "text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {label}
-              </span>
-              {i < STEPS.length - 1 && <div className="h-px flex-1 bg-border" />}
-            </div>
-          ))}
-        </div>
+                <span
+                  className={cn(
+                    "hidden font-spine text-[10px] uppercase tracking-[0.16em] sm:inline",
+                    i === step ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {label}
+                </span>
+                {i < STEPS.length - 1 && <span aria-hidden className="h-px flex-1 border-t border-dashed border-foreground/30" />}
+              </li>
+            );
+          })}
+        </ol>
 
-        <div className="rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-10">
+        <div className="paper p-6 sm:p-10">
+          {/* Charter heading: the document this whole flow fills in. */}
+          <div className="mb-6 flex items-baseline justify-between gap-3 border-b-2 border-double border-foreground/25 pb-2">
+            <p className="font-spine text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Charter of passage</p>
+            <p className="font-display text-sm italic text-muted-foreground">
+              Article {ROMAN[step]} · {STEPS[step]}
+            </p>
+          </div>
           {!disableAuth && step === 0 && <StepAccount />}
           {step === (disableAuth ? 0 : 1) && (
             <StepResume 
@@ -221,6 +238,25 @@ function Onboarding() {
           {step === (disableAuth ? 3 : 4) && (
             <StepGithub onSkip={() => navigate({ to: "/roadmap" })} />
           )}
+
+          {/* Signature line; the seal is pressed once the analysis has run. */}
+          {user && (
+            <div className="mt-10 flex items-end justify-between gap-4 border-t border-dashed border-foreground/25 pt-4">
+              <div className="min-w-0">
+                <p className="font-spine text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Signed</p>
+                <p className="truncate font-display text-xl italic">
+                  {(user.user_metadata?.full_name as string | undefined) || user.email}
+                </p>
+              </div>
+              {step === STEPS.length - 1 ? (
+                <WaxSeal label="Charter sealed" />
+              ) : (
+                <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-2 border-dashed border-foreground/20 font-spine text-[9px] uppercase tracking-widest text-muted-foreground">
+                  Seal
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {step > (disableAuth ? -1 : 0) && step < (disableAuth ? 2 : 3) && (
@@ -236,7 +272,7 @@ function Onboarding() {
               }
               className="rounded-full bg-coral text-coral-foreground hover:bg-coral/90 shadow-warm"
             >
-              {step === (disableAuth ? 1 : 2) ? "Analyze my profile" : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
+              {step === (disableAuth ? 1 : 2) ? "Sign & analyze" : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
           </div>
         )}
@@ -244,6 +280,8 @@ function Onboarding() {
     </div>
   );
 }
+
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
 function StepAccount() {
   const { signInWithGoogle } = useAuth();
@@ -297,10 +335,8 @@ function StepResume({
                 onClick={() => onSelectExisting(r.id)}
                 disabled={selecting}
                 className={cn(
-                  "rounded-2xl border-2 p-5 text-left transition-all relative flex flex-col justify-between",
-                  isSelected
-                    ? "border-coral bg-coral/5 shadow-warm"
-                    : "border-border bg-card hover:border-primary-soft hover:bg-muted/40"
+                  "paper paper-pick p-5 text-left flex flex-col justify-between",
+                  isSelected && "paper-selected",
                 )}
               >
                 <div className="flex w-full items-start justify-between">
@@ -365,8 +401,8 @@ function StepResume({
               if (f) onFile(f);
             }}
             className={cn(
-              "mt-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition-colors",
-              drag ? "border-coral bg-coral/5" : "border-border bg-muted/30 hover:bg-muted/50",
+              "paper paper-pick mt-2 flex flex-col items-center justify-center p-10 text-center",
+              drag && "paper-selected",
             )}
           >
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary-soft text-primary">
@@ -386,14 +422,14 @@ function StepResume({
           </label>
 
           {file && (
-            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-border bg-background p-4">
+            <div className="paper mt-5 flex items-center gap-3 p-4">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-coral/15 text-coral">
                 <FileText className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{file.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {(file.size / 1024).toFixed(0)} KB • {parsing ? "Parsing via Gemini…" : "Ready"}
+                  {(file.size / 1024).toFixed(0)} KB • {parsing ? "Processing, please wait…" : "Ready"}
                 </p>
               </div>
               {parsing ? (
@@ -443,10 +479,8 @@ function StepRole({
               key={r.id}
               onClick={() => onSelect(r.id, r.title)}
               className={cn(
-                "rounded-2xl border-2 p-5 text-left transition-all",
-                selected
-                  ? "border-coral bg-coral/5 shadow-warm"
-                  : "border-border bg-card hover:border-primary-soft hover:bg-muted/40",
+                "paper paper-pick p-5 text-left",
+                selected && "paper-selected",
               )}
             >
               <div className="flex items-start justify-between">
@@ -470,10 +504,8 @@ function StepRole({
             <button
               onClick={() => onSelect("custom", query.trim())}
               className={cn(
-                "rounded-2xl border-2 border-dashed p-5 text-left transition-all sm:col-span-2",
-                roleId === "custom"
-                  ? "border-coral bg-coral/5 shadow-warm"
-                  : "border-border bg-card hover:border-primary-soft hover:bg-muted/40",
+                "paper paper-pick p-5 text-left sm:col-span-2",
+                roleId === "custom" && "paper-selected",
               )}
             >
               <div className="flex items-start justify-between">
@@ -502,7 +534,7 @@ function StepRole({
 
 function StepAnalysis({ roleId, roleTitle, onDone }: { roleId: string; roleTitle: string; onDone: () => void }) {
   const [progress, setProgress] = useState(0);
-  const [stageStr, setStageStr] = useState("Preparing engines...");
+  const [stageStr, setStageStr] = useState("Processing, please wait…");
   const [error, setError] = useState<string | null>(null);
 
   const gapMutation = useRunGapAnalysis();
@@ -515,7 +547,7 @@ function StepAnalysis({ roleId, roleTitle, onDone }: { roleId: string; roleTitle
         window.localStorage.setItem("careeratlas:selected_role_id", roleId);
         window.localStorage.setItem("careeratlas:selected_role_title", roleTitle);
         if (unmounted) return;
-        setStageStr("Analyzing skill gaps vs target role...");
+        setStageStr("Processing, please wait…");
         setProgress(35);
         await gapMutation.mutateAsync(roleTitle);
 
@@ -524,7 +556,7 @@ function StepAnalysis({ roleId, roleTitle, onDone }: { roleId: string; roleTitle
         setStageStr("All done!");
         setTimeout(() => { if (!unmounted) onDone(); }, 1000);
       } catch (err: any) {
-        if (!unmounted) setError(err.message || "Failed to complete AI processing.");
+        if (!unmounted) setError(err.message || "Something went wrong. Please try again.");
       }
     };
 
@@ -535,9 +567,16 @@ function StepAnalysis({ roleId, roleTitle, onDone }: { roleId: string; roleTitle
 
   return (
     <div className="py-6 text-center">
-      <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-coral/15 text-coral">
-        <Sparkles className="h-7 w-7 animate-pulse" />
-      </span>
+      {/* The seal hovers while the analysis runs and presses down when it's done. */}
+      <div className="mx-auto grid h-20 w-20 place-items-center">
+        {progress === 100 ? (
+          <WaxSeal size="lg" label="Analysis complete" />
+        ) : (
+          <span className="motion-safe:animate-pulse opacity-40">
+            <WaxSeal size="lg" label="Analysis running" still />
+          </span>
+        )}
+      </div>
       <h2 className="mt-5 font-display text-2xl font-bold sm:text-3xl">Building your atlas</h2>
       <p className="mt-2 text-sm text-muted-foreground">{error || stageStr}</p>
       

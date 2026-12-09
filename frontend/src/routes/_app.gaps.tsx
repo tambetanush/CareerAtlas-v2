@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { CompassSpin, PagePlaceholder, WAIT_STEPS, WaitCard } from "@/components/atlas/compass-loader";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useGapAnalysis, useProfile, useTargetRoles, useRunGapAnalysis } from "@/hooks/queries";
@@ -73,9 +74,7 @@ function Gaps() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PagePlaceholder />
     );
   }
 
@@ -107,7 +106,7 @@ function Gaps() {
         >
           {runGap.isPending ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing…
+              <CompassSpin className="mr-2" /> Analyzing…
             </>
           ) : (
             <>
@@ -117,17 +116,17 @@ function Gaps() {
         </Button>
       </motion.div>
 
+      {runGap.isPending && <WaitCard steps={WAIT_STEPS.gaps} note="Usually under a minute." />}
+
       <motion.ol className="space-y-4" variants={listStagger}>
         {sorted.map((g: any, i: number) => (
           <motion.li
             key={g.skill}
             variants={fadeUpSm}
-            className="hover-lift rounded-3xl border border-border bg-card p-6 shadow-soft"
+            className="hover-lift paper p-6"
           >
             <div className="flex flex-wrap items-start gap-4">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground font-display font-bold">
-                {i + 1}
-              </span>
+              <BurnHole rank={i + 1} relevance={g.relevance} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-display text-lg font-semibold">{g.skill}</h3>
@@ -159,8 +158,8 @@ function Gaps() {
             </div>
           </motion.li>
         ))}
-        {sorted.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
+        {sorted.length === 0 && !runGap.isPending && (
+          <div className="paper p-10 text-center">
             <Sparkles className="mx-auto h-8 w-8 text-coral" />
             <p className="mt-3 text-sm text-muted-foreground">
               No gap analysis yet{targetRole && <> for <span className="font-medium text-foreground">{targetRole}</span></>}.
@@ -173,7 +172,7 @@ function Gaps() {
             >
               {runGap.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing…
+                  <CompassSpin className="mr-2" /> Analyzing…
                 </>
               ) : (
                 <>
@@ -188,7 +187,7 @@ function Gaps() {
       {explainability && (
         <motion.section
           variants={fadeUp}
-          className="hover-lift rounded-3xl border border-border bg-card p-6 shadow-soft"
+          className="hover-lift paper p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -221,7 +220,7 @@ function Gaps() {
                 return (
                   <div
                     key={`${gap.skill}-${idx}`}
-                    className="rounded-2xl border border-coral/20 bg-coral/5 p-4 transition-all space-y-3"
+                    className="paper p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -274,6 +273,38 @@ function Gaps() {
   );
 }
 
+/**
+ * A gap as a hole burnt through the map: the more it matters, the bigger the hole.
+ * The charred shape is filtered on its own layer so the rank number stays crisp.
+ */
+function BurnHole({ rank, relevance }: { rank: number; relevance: number }) {
+  const size = Math.round(44 + Math.min(100, Math.max(0, relevance)) * 0.36); // 44–80px
+  return (
+    <div
+      role="img"
+      aria-label={`Gap ${rank}, ${relevance}% relevance`}
+      className="relative grid shrink-0 place-items-center"
+      style={{ width: size, height: size }}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-0 rounded-full [filter:url(#atlas-burn)]"
+        style={{
+          // Dark through the hole, then charred rim, then a faint scorch fading into the paper.
+          background:
+            "radial-gradient(circle, oklch(0.16 0.03 45) 0 50%, oklch(0.26 0.06 45) 58%, oklch(0.5 0.13 50) 65%, oklch(0.62 0.12 60 / 0.45) 72%, oklch(0.55 0.08 55 / 0.15) 82%, transparent 90%)",
+        }}
+      />
+      {/* Embers glowing along the rim. */}
+      <span
+        aria-hidden
+        className="absolute inset-[18%] rounded-full shadow-[0_0_6px_1px_oklch(0.7_0.18_50/0.55)] motion-safe:animate-pulse [filter:url(#atlas-burn)]"
+      />
+      <span className="relative font-display text-lg font-bold text-gold">{rank}</span>
+    </div>
+  );
+}
+
 function RelevanceMeter({ value }: { value: number }) {
   return (
     <div className="w-full sm:w-44">
@@ -283,7 +314,7 @@ function RelevanceMeter({ value }: { value: number }) {
       </div>
       <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
         <motion.div
-          className="h-full rounded-full bg-coral"
+          className="h-full rounded-full bg-gradient-to-r from-coral to-[oklch(0.3_0.07_45)]"
           initial={{ width: 0 }}
           animate={{ width: `${value}%` }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}

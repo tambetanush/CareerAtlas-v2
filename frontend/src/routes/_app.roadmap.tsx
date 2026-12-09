@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { CompassSpin, PagePlaceholder, WAIT_STEPS, WaitCard } from "@/components/atlas/compass-loader";
+import { useRef, useState } from "react";
 import {
   CheckCircle2,
   Circle,
@@ -7,15 +8,13 @@ import {
   Clock,
   BookOpen,
   Sparkles,
-  Loader2,
   RotateCcw,
-  SkipForward,
   Wand2,
   ExternalLink,
   ShieldCheck,
   ShieldAlert,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +30,7 @@ import { ApiError } from "@/lib/api";
 import type { JudgeVerdict, ValidationResult, MilestoneRow, MilestoneStatus } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { listStagger, fadeUpSm } from "@/lib/motion";
+import { ChestIcon, FlagIcon, XMarkIcon } from "@/components/atlas/map-icons";
 
 export const Route = createFileRoute("/_app/roadmap")({
   head: () => ({
@@ -93,9 +93,7 @@ function Roadmap() {
 
   if (isLoading || profileLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PagePlaceholder />
     );
   }
 
@@ -148,7 +146,7 @@ function Roadmap() {
         >
           {researching ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Researching…
+              <CompassSpin className="mr-2" /> Researching…
             </>
           ) : (
             <>
@@ -160,7 +158,7 @@ function Roadmap() {
       </div>
 
       {gapHint && (
-        <div className="rounded-3xl border border-coral/40 bg-coral/5 p-6">
+        <div className="paper paper-selected p-6">
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
             <ShieldAlert className="h-5 w-5 text-coral" /> Gap analysis needed
           </h2>
@@ -169,7 +167,7 @@ function Roadmap() {
             Run gap analysis for this target role first, then come back here.
           </p>
           <a
-            href="/onboarding"
+            href="/onboarding?restart"
             className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-coral px-4 py-2 text-sm font-medium text-coral-foreground hover:bg-coral/90"
           >
             <Wand2 className="h-4 w-4" /> Run gap analysis
@@ -177,8 +175,10 @@ function Roadmap() {
         </div>
       )}
 
-      {roadmap.length === 0 && !gapHint && (
-        <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
+      {researching && <WaitCard steps={WAIT_STEPS.research} note="Deep research takes about a minute. You can stay on this page." />}
+
+      {roadmap.length === 0 && !gapHint && !researching && (
+        <div className="paper p-10 text-center">
           <Sparkles className="mx-auto h-8 w-8 text-coral" />
           <p className="mt-3 text-sm text-muted-foreground">
             No roadmap yet. Deep research takes ~60s and produces a citation-backed,
@@ -188,7 +188,7 @@ function Roadmap() {
       )}
 
       {rationale && (
-        <div className="hover-lift rounded-3xl border border-border bg-card p-6 shadow-soft">
+        <div className="hover-lift paper p-6">
           <h2 className="font-display text-lg font-semibold">Why this ordering</h2>
           <p className="mt-2 text-sm text-muted-foreground">{rationale}</p>
         </div>
@@ -197,13 +197,9 @@ function Roadmap() {
       {verdict && <QualityPanel verdict={verdict} validation={validation} />}
 
       {roadmap.length > 0 && (
-        <div className="relative">
-          <div
-            className="absolute left-5 top-2 bottom-2 w-px bg-border md:left-7"
-            aria-hidden
-          />
+        <TreasureTrail stops={roadmap.length}>
           <motion.ol
-            className="space-y-6"
+            className="space-y-10"
             variants={listStagger}
             initial="hidden"
             animate="show"
@@ -212,11 +208,18 @@ function Roadmap() {
               <MilestoneCard key={m.id} milestone={m} index={i + 1} />
             ))}
           </motion.ol>
-        </div>
+          {/* The trail ends at the chest: the role you're heading for. */}
+          <div className="relative mt-10 flex items-center gap-4 md:flex-col md:gap-2">
+            <span className="grid h-14 w-12 place-items-center bg-background md:w-14">
+              <ChestIcon className="h-11 w-11 text-foreground" />
+            </span>
+            <p className="font-display text-lg italic">{targetRole ?? "Your next role"}</p>
+          </div>
+        </TreasureTrail>
       )}
 
       {sources.length > 0 && (
-        <section className="hover-lift rounded-3xl border border-border bg-card p-6 shadow-soft">
+        <section className="hover-lift paper p-6">
           <h2 className="font-display text-lg font-semibold">
             Sources ({sources.length})
           </h2>
@@ -241,6 +244,78 @@ function Roadmap() {
   );
 }
 
+/**
+ * A dashed, hand-wound trail behind the milestones that inks itself in as you
+ * scroll down. It runs down the left edge on phones and the middle on desktop.
+ */
+function TreasureTrail({ stops, children }: { stops: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 80%"] });
+  const clipPath = useTransform(scrollYProgress, (p) => `inset(0 0 ${(1 - p) * 100}% 0)`);
+
+  // Two bends per milestone, swinging left and right of the centre line.
+  const bends = Math.max(2, stops * 2);
+  let d = "M20 0";
+  for (let k = 0; k < bends; k++) {
+    const y0 = (k * 100) / bends;
+    const y1 = ((k + 1) * 100) / bends;
+    d += ` Q${k % 2 ? 36 : 4} ${(y0 + y1) / 2} 20 ${y1}`;
+  }
+
+  return (
+    <div ref={ref} className="relative">
+      <motion.svg
+        aria-hidden="true"
+        viewBox="0 0 40 100"
+        preserveAspectRatio="none"
+        className="absolute bottom-6 left-0 top-6 h-[calc(100%-3rem)] w-12 text-primary/70 md:left-1/2 md:w-24 md:-translate-x-1/2"
+        style={reduce ? undefined : { clipPath }}
+      >
+        <path
+          d={d}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeDasharray="9 8"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </motion.svg>
+      {children}
+    </div>
+  );
+}
+
+/** The mark on the trail for each milestone: a flag when done, a red X where you are, faded ink ahead. */
+function Landmark({ status, index }: { status: MilestoneStatus; index: number }) {
+  const label =
+    status === "completed" ? "done" : status === "in_progress" ? "you are here" : status === "skipped" ? "skipped" : "not started";
+  return (
+    <span
+      role="img"
+      aria-label={`Step ${index}: ${label}`}
+      title={label}
+      className="absolute left-0 top-4 z-10 grid h-12 w-12 place-items-center rounded-full bg-background md:left-1/2 md:-translate-x-1/2"
+    >
+      {status === "completed" ? (
+        <FlagIcon className="h-9 w-9 text-foreground" />
+      ) : status === "in_progress" ? (
+        <XMarkIcon className="h-10 w-10 text-foreground" />
+      ) : (
+        <span
+          className={cn(
+            "grid h-10 w-10 place-items-center rounded-full border-2 border-dashed border-foreground/40 bg-card font-spine text-base text-foreground/55",
+            status === "skipped" && "line-through opacity-60",
+          )}
+        >
+          {index}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function QualityPanel({
   verdict,
   validation,
@@ -250,7 +325,7 @@ function QualityPanel({
 }) {
   const passed = verdict.pass_fail === "pass";
   return (
-    <div className="hover-lift rounded-3xl border border-border bg-card p-6 shadow-soft">
+    <div className="hover-lift paper p-6">
       <div className="flex flex-wrap items-center gap-3">
         <span
           className={cn(
@@ -284,7 +359,7 @@ function QualityPanel({
 
       <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {verdict.rubric_scores.map((s) => (
-          <div key={s.criterion} className="rounded-xl border border-border/60 bg-background p-3">
+          <div key={s.criterion} className="paper p-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium capitalize">{s.criterion.replace(/_/g, " ")}</span>
               <span
@@ -326,6 +401,8 @@ function QualityPanel({
 }
 
 function MilestoneCard({ milestone, index }: { milestone: MilestoneRow; index: number }) {
+  // Odd steps sit left of the trail, even steps right (desktop only).
+  const right = index % 2 === 0;
   const updateMutation = useUpdateMilestoneStatus();
 
   const setStatus = (status: MilestoneStatus) => {
@@ -343,37 +420,16 @@ function MilestoneCard({ milestone, index }: { milestone: MilestoneRow; index: n
     );
   };
 
-  const StatusIcon =
-    milestone.status === "completed"
-      ? CheckCircle2
-      : milestone.status === "in_progress"
-      ? Circle
-      : milestone.status === "skipped"
-      ? SkipForward
-      : Lock;
-
-  const statusColor =
-    milestone.status === "completed"
-      ? "bg-success text-success-foreground"
-      : milestone.status === "in_progress"
-      ? "bg-coral text-coral-foreground animate-pulse"
-      : "bg-muted text-muted-foreground";
 
   return (
-    <motion.li variants={fadeUpSm} className="relative pl-14 md:pl-20">
-      <span
-        className={cn(
-          "absolute left-0 top-1 grid h-10 w-10 place-items-center rounded-full shadow-soft md:h-14 md:w-14",
-          statusColor,
-        )}
-      >
-        <StatusIcon className="h-5 w-5 md:h-6 md:w-6" />
-      </span>
+    <motion.li variants={fadeUpSm} className="relative pl-16 md:grid md:grid-cols-2 md:gap-28 md:pl-0">
+      <Landmark status={milestone.status} index={index} />
 
       <div
         className={cn(
-          "rounded-3xl border bg-card p-6 shadow-soft transition-shadow",
-          milestone.status === "locked" ? "opacity-70" : "hover:shadow-warm",
+          "paper p-6",
+          right && "md:col-start-2",
+          (milestone.status === "locked" || milestone.status === "skipped") && "opacity-80",
         )}
       >
         <div className="flex flex-wrap items-center gap-3">
@@ -400,9 +456,9 @@ function MilestoneCard({ milestone, index }: { milestone: MilestoneRow; index: n
           </p>
         )}
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid gap-4">
           {milestone.courses && milestone.courses.length > 0 && (
-            <div className="rounded-2xl border border-border/60 bg-background p-4">
+            <div className="paper p-4">
               <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <BookOpen className="h-3.5 w-3.5" /> Resources
               </h4>
@@ -429,7 +485,7 @@ function MilestoneCard({ milestone, index }: { milestone: MilestoneRow; index: n
             </div>
           )}
 
-          <div className="rounded-2xl border border-border/60 bg-background p-4">
+          <div className="paper p-4">
             <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <Sparkles className="h-3.5 w-3.5" /> Suggested project
             </h4>

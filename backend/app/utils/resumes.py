@@ -26,3 +26,19 @@ def latest_resume_id(user_id: str) -> str | None:
     """The user's most recent resume id, or None if they have none."""
     ids = user_resume_ids(user_id)
     return ids[0] if ids else None
+
+
+def user_skills(user_id: str, resume_id: str) -> list[str]:
+    """Every skill that counts for gaps and job matching, deduped.
+
+    Resume skills + programming languages + CONFIRMED GitHub skills only (CATRK-14):
+    quarantined GitHub guesses never count.
+    """
+    skills = db_client.table("skills").select("skill").eq("resume_id", resume_id).execute().data or []
+    langs = db_client.table("programming_languages").select("language").eq("resume_id", resume_id).execute().data or []
+    github = (
+        db_client.table("github_skill_evidence").select("skill")
+        .eq("user_id", user_id).eq("confirmed", True).execute().data or []
+    )
+    names = [r.get("skill") for r in skills] + [r.get("language") for r in langs] + [r.get("skill") for r in github]
+    return list(dict.fromkeys(n for n in names if n))

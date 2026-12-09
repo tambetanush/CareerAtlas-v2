@@ -111,16 +111,20 @@ async def analyze_github_repos(
         profile = analysis_data["profile"]
         repo_analyses = analysis_data["repo_analyses"]
 
+        # A failed LLM call (rate limit etc.) must not overwrite an earlier good analysis.
         # Save profile (display summary + flat skill-name list for the headline).
-        db_client.table("github_profiles").upsert({
-            "user_id": user_id,
-            "analysis_summary": profile["summary"],
-            "coding_behavior": profile["coding_behavior"],
-            "inferred_skills": profile["skills"]
-        }, on_conflict="user_id").execute()
+        if not profile["failed"]:
+            db_client.table("github_profiles").upsert({
+                "user_id": user_id,
+                "analysis_summary": profile["summary"],
+                "coding_behavior": profile["coding_behavior"],
+                "inferred_skills": profile["skills"]
+            }, on_conflict="user_id").execute()
 
         # Save per-repo structured facts (languages%, commit activity) for the panel.
         for repo_name, analysis in repo_analyses.items():
+            if analysis["failed"]:
+                continue
             db_client.table("github_repositories").upsert({
                 "user_id": user_id,
                 "repo_name": repo_name,

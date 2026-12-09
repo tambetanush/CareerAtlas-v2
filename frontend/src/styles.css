@@ -5,22 +5,23 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * CareerAtlas — Friendly + warm design system.
- * Cream/peach background, deep teal primary, coral accent.
- * All colors in oklch.
+ * CareerAtlas — "Atlas" design system.
+ * Aged map paper, dark-brown ink, wax-seal red, gilt gold, leather spine.
+ * Token names are kept from the old system so every page restyles at once.
  */
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "EB Garamond", "Iowan Old Style", Georgia, serif;
+  --font-display: "IM Fell English", "EB Garamond", Georgia, serif;
+  --font-spine: "Cinzel", "Trajan Pro", Georgia, serif;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 6px);
+  --radius-4xl: calc(var(--radius) + 8px);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -62,130 +63,84 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-leather: var(--leather);
+  --color-gold: var(--gold);
+  --color-ink: var(--foreground);
 
-  --shadow-soft: 0 4px 14px -4px oklch(0.45 0.08 200 / 0.15);
-  --shadow-warm: 0 8px 30px -10px oklch(0.7 0.15 30 / 0.25);
+  --shadow-soft: 0 3px 10px -4px oklch(0.3 0.06 50 / 0.35);
+  --shadow-warm: 0 10px 28px -12px oklch(0.25 0.06 45 / 0.55);
 }
 
 :root {
-  --radius: 0.875rem;
+  --radius: 0.25rem;
 
-  /* Cream / peach background */
-  --background: oklch(0.985 0.018 80);
-  --foreground: oklch(0.22 0.04 220);
+  /* Aged map paper (page) and lighter parchment (cards) */
+  --background: oklch(0.86 0.045 78);
+  --foreground: oklch(0.28 0.05 50); /* dark-brown ink */
 
-  --card: oklch(1 0.005 80);
-  --card-foreground: oklch(0.22 0.04 220);
-  --popover: oklch(1 0.005 80);
-  --popover-foreground: oklch(0.22 0.04 220);
+  --card: oklch(0.93 0.04 85);
+  --card-foreground: oklch(0.28 0.05 50);
+  --popover: oklch(0.93 0.04 85);
+  --popover-foreground: oklch(0.28 0.05 50);
 
-  /* Deep teal primary */
-  --primary: oklch(0.45 0.09 200);
-  --primary-foreground: oklch(0.985 0.018 80);
-  --primary-soft: oklch(0.92 0.04 200);
+  /* Sepia ink for primary actions */
+  --primary: oklch(0.38 0.07 45);
+  --primary-foreground: oklch(0.94 0.04 85);
+  --primary-soft: oklch(0.84 0.05 70);
 
-  --secondary: oklch(0.95 0.025 80);
-  --secondary-foreground: oklch(0.3 0.05 220);
+  --secondary: oklch(0.88 0.045 80);
+  --secondary-foreground: oklch(0.3 0.05 50);
 
-  --muted: oklch(0.95 0.02 80);
-  --muted-foreground: oklch(0.5 0.03 220);
+  --muted: oklch(0.88 0.04 80);
+  --muted-foreground: oklch(0.43 0.05 55);
 
-  /* Warm peach accent */
-  --accent: oklch(0.92 0.06 50);
-  --accent-foreground: oklch(0.32 0.08 30);
+  --accent: oklch(0.82 0.06 72);
+  --accent-foreground: oklch(0.28 0.06 45);
 
-  /* Coral accent for CTAs and highlights */
-  --coral: oklch(0.72 0.18 30);
-  --coral-foreground: oklch(0.99 0.01 80);
+  /* Wax-seal red for calls to action and the X on the map */
+  --coral: oklch(0.47 0.16 28);
+  --coral-foreground: oklch(0.94 0.04 85);
 
-  /* Soft warm yellow */
-  --warm: oklch(0.88 0.13 85);
-  --warm-foreground: oklch(0.32 0.08 60);
+  /* Gilt gold */
+  --warm: oklch(0.74 0.12 80);
+  --warm-foreground: oklch(0.28 0.06 50);
 
-  --success: oklch(0.65 0.13 155);
-  --success-foreground: oklch(0.99 0.01 80);
+  --success: oklch(0.48 0.09 140); /* faded green ink */
+  --success-foreground: oklch(0.94 0.04 85);
 
-  --destructive: oklch(0.6 0.22 25);
-  --destructive-foreground: oklch(0.985 0.018 80);
+  --destructive: oklch(0.47 0.16 28);
+  --destructive-foreground: oklch(0.94 0.04 85);
 
-  --border: oklch(0.9 0.02 70);
-  --input: oklch(0.92 0.02 70);
-  --ring: oklch(0.55 0.1 200);
+  --border: oklch(0.62 0.06 60 / 0.55);
+  --input: oklch(0.62 0.06 60 / 0.6);
+  --ring: oklch(0.47 0.16 28);
 
-  --chart-1: oklch(0.45 0.09 200);
-  --chart-2: oklch(0.72 0.18 30);
-  --chart-3: oklch(0.7 0.15 145);
-  --chart-4: oklch(0.78 0.14 85);
-  --chart-5: oklch(0.6 0.18 290);
+  --chart-1: oklch(0.38 0.07 45);
+  --chart-2: oklch(0.47 0.16 28);
+  --chart-3: oklch(0.48 0.09 140);
+  --chart-4: oklch(0.7 0.12 80);
+  --chart-5: oklch(0.42 0.08 250);
 
-  --sidebar: oklch(0.985 0.018 80);
-  --sidebar-foreground: oklch(0.22 0.04 220);
-  --sidebar-primary: oklch(0.45 0.09 200);
-  --sidebar-primary-foreground: oklch(0.985 0.018 80);
-  --sidebar-accent: oklch(0.95 0.025 80);
-  --sidebar-accent-foreground: oklch(0.3 0.05 220);
-  --sidebar-border: oklch(0.9 0.02 70);
-  --sidebar-ring: oklch(0.55 0.1 200);
-}
+  --sidebar: oklch(0.86 0.045 78);
+  --sidebar-foreground: oklch(0.28 0.05 50);
+  --sidebar-primary: oklch(0.38 0.07 45);
+  --sidebar-primary-foreground: oklch(0.94 0.04 85);
+  --sidebar-accent: oklch(0.88 0.045 80);
+  --sidebar-accent-foreground: oklch(0.3 0.05 50);
+  --sidebar-border: oklch(0.62 0.06 60 / 0.55);
+  --sidebar-ring: oklch(0.47 0.16 28);
 
-.dark {
-  --background: oklch(0.18 0.02 220);
-  --foreground: oklch(0.97 0.01 80);
-  --card: oklch(0.23 0.025 220);
-  --card-foreground: oklch(0.97 0.01 80);
-  --popover: oklch(0.23 0.025 220);
-  --popover-foreground: oklch(0.97 0.01 80);
-  --primary: oklch(0.7 0.12 195);
-  --primary-foreground: oklch(0.18 0.02 220);
-  --primary-soft: oklch(0.3 0.06 200);
-  --secondary: oklch(0.28 0.03 220);
-  --secondary-foreground: oklch(0.97 0.01 80);
-  --muted: oklch(0.28 0.03 220);
-  --muted-foreground: oklch(0.72 0.03 220);
-  --accent: oklch(0.4 0.08 40);
-  --accent-foreground: oklch(0.97 0.01 80);
-  --coral: oklch(0.72 0.18 30);
-  --coral-foreground: oklch(0.18 0.02 220);
-  --warm: oklch(0.7 0.13 80);
-  --warm-foreground: oklch(0.18 0.02 220);
-  --success: oklch(0.7 0.15 155);
-  --success-foreground: oklch(0.18 0.02 220);
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.97 0.01 80);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.65 0.1 200);
-  --chart-1: oklch(0.7 0.12 195);
-  --chart-2: oklch(0.72 0.18 30);
-  --chart-3: oklch(0.72 0.15 145);
-  --chart-4: oklch(0.78 0.14 85);
-  --chart-5: oklch(0.65 0.18 290);
-  --sidebar: oklch(0.23 0.025 220);
-  --sidebar-foreground: oklch(0.97 0.01 80);
-  --sidebar-primary: oklch(0.7 0.12 195);
-  --sidebar-primary-foreground: oklch(0.18 0.02 220);
-  --sidebar-accent: oklch(0.28 0.03 220);
-  --sidebar-accent-foreground: oklch(0.97 0.01 80);
-  --sidebar-border: oklch(0.23 0.025 220);
-  --sidebar-ring: oklch(0.55 0.1 200);
-}
+  --leather: oklch(0.3 0.07 40);
+  --gold: oklch(0.8 0.12 85);
 
-.theme-ocean {
-  --primary: oklch(0.5 0.15 250);
-  --primary-soft: oklch(0.9 0.05 250);
-  --primary-foreground: oklch(0.985 0.018 80);
-  --coral: oklch(0.65 0.15 280);
-  --coral-foreground: oklch(0.99 0.01 80);
-  --ring: oklch(0.5 0.15 250);
-}
-
-.theme-sunset {
-  --primary: oklch(0.55 0.15 30);
-  --primary-soft: oklch(0.9 0.05 30);
-  --primary-foreground: oklch(0.985 0.018 80);
-  --coral: oklch(0.65 0.2 0);
-  --coral-foreground: oklch(0.99 0.01 80);
-  --ring: oklch(0.55 0.15 30);
+  /* Fine paper grain, generated (no image files). */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.12 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Leather pebbling: lit noise, keeping only the shadows. */
+  --leather-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.2' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.75 0 0 0 0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+  /* Darker worn patches and scuffs. */
+  --leather-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='300'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.04' numOctaves='4' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.03 0 0 0 0 0 0 0 0 -1.4 0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  /* Large, soft stains so the paper is uneven rather than flat. */
+  --stains: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.3 0 0 0 0 0.12 0 0 0 0.22 -0.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -195,35 +150,156 @@
 
   html {
     font-family: var(--font-sans);
+    font-size: 17px; /* Garamond runs small; keeps body text comfortable to read */
   }
 
   body {
     background-color: var(--color-background);
+    background-image: var(--grain), var(--stains);
     color: var(--color-foreground);
-    font-feature-settings: "ss01", "cv11";
+    font-variant-numeric: oldstyle-nums;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  ::selection {
+    background: oklch(0.47 0.16 28 / 0.25);
   }
 }
 
 @layer utilities {
-  .bg-gradient-warm {
-    background-image: linear-gradient(135deg, var(--color-background) 0%, var(--color-accent) 100%);
-  }
+  .bg-gradient-warm,
   .bg-gradient-hero {
+    background-color: var(--color-background);
     background-image:
-      radial-gradient(ellipse 80% 60% at 70% 0%, oklch(0.92 0.06 50 / 0.7), transparent 60%),
-      radial-gradient(ellipse 70% 50% at 10% 100%, oklch(0.92 0.04 200 / 0.6), transparent 60%),
-      var(--color-background);
+      radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, oklch(0.45 0.07 55 / 0.28) 100%),
+      var(--grain),
+      var(--stains);
   }
   .text-balance {
     text-wrap: balance;
   }
 
-  /* Card lift on hover — premium micro-interaction. */
+  .font-spine {
+    font-family: var(--font-spine);
+  }
+
+  /*
+   * Parchment sheet with torn, uneven edges. The paper is drawn on ::before and
+   * roughened by one of the #atlas-tear-N SVG filters (components/atlas/paper-defs.tsx),
+   * so the text inside stays crisp. Siblings cycle through six tears, and some are
+   * mirrored, so cards next to each other never share an edge. Override with --tear.
+   */
+  .paper {
+    --tear: url(#atlas-tear-0);
+    isolation: isolate;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .paper:not(.absolute, .fixed, .sticky) {
+    position: relative;
+  }
+  .paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 2px;
+    background-color: var(--color-card);
+    background-image:
+      radial-gradient(ellipse 110% 100% at 50% 45%, transparent 60%, oklch(0.55 0.08 60 / 0.35) 100%),
+      var(--grain),
+      var(--stains);
+    filter: var(--tear) drop-shadow(0 6px 10px oklch(0.25 0.05 45 / 0.3));
+  }
+  .paper:nth-child(6n + 2) { --tear: url(#atlas-tear-1); }
+  .paper:nth-child(6n + 3) { --tear: url(#atlas-tear-2); }
+  .paper:nth-child(6n + 4) { --tear: url(#atlas-tear-3); }
+  .paper:nth-child(6n + 5) { --tear: url(#atlas-tear-4); }
+  .paper:nth-child(6n + 6) { --tear: url(#atlas-tear-5); }
+  /* Clickable paper (option tiles): tints on hover; selected gets a wax-red outline that follows the tear. */
+  .paper-pick { cursor: pointer; transition: transform 0.2s; }
+  .paper-pick::before { transition: background-color 0.2s; }
+  .paper-pick:hover::before { background-color: color-mix(in oklch, var(--color-primary) 6%, var(--color-card)); }
+  .paper-pick:focus-visible { outline: 2px solid var(--color-coral); outline-offset: 4px; }
+  .paper-selected::before,
+  .paper-selected:hover::before {
+    background-color: color-mix(in oklch, var(--color-coral) 9%, var(--color-card));
+    filter: var(--tear) drop-shadow(1.5px 0 0 var(--color-coral)) drop-shadow(-1.5px 0 0 var(--color-coral))
+      drop-shadow(0 1.5px 0 var(--color-coral)) drop-shadow(0 -1.5px 0 var(--color-coral))
+      drop-shadow(0 6px 10px oklch(0.25 0.05 45 / 0.3));
+  }
+  .paper:nth-child(4n + 3)::before { transform: scaleX(-1); }
+  .paper:nth-child(5n + 4)::before { transform: scaleY(-1); }
+
+  /* A page inside a bound book: straight-cut paper, shaded toward the spine on wide screens. */
+  /* The paper sits on ::before so only its edge is roughened, never the text. */
+  .book-page { isolation: isolate; }
+  .book-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--color-card);
+    background-image: var(--grain), var(--stains);
+    filter: url(#atlas-rough);
+  }
+  @media (min-width: 64rem) {
+    /* Each page runs a little under the gutter so the ragged edges don't open a gap at the spine. */
+    .book-page-left::before { right: -6px; box-shadow: inset -28px 0 26px -16px oklch(0.3 0.06 50 / 0.45); }
+    .book-page-right::before { left: -6px; box-shadow: inset 28px 0 26px -16px oklch(0.3 0.06 50 / 0.45); }
+  }
+
+  /* Pebbled, worn leather for the spine navbar and book covers. */
+  .leather {
+    background-color: var(--color-leather);
+    background-image:
+      linear-gradient(180deg, oklch(1 0 0 / 0.12), transparent 30%, transparent 70%, oklch(0 0 0 / 0.38)),
+      var(--leather-grain),
+      var(--leather-wear);
+  }
+
+  /* The explorer's desk: dark oiled wood, grain running lengthwise, lamp light from the top left. */
+  .desk {
+    background-color: oklch(0.34 0.055 50);
+    background-image:
+      radial-gradient(ellipse 70% 60% at 25% 15%, oklch(0.85 0.1 75 / 0.16), transparent 70%),
+      radial-gradient(ellipse 80% 70% at 90% 100%, oklch(0 0 0 / 0.35), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='400'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.09' numOctaves='4' seed='12' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.06 0 0 0 0 0.02 0 0 0 -1.6 0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+      var(--leather-grain);
+    box-shadow:
+      inset 0 0 0 1px oklch(0.2 0.04 45 / 0.6),
+      inset 0 2px 0 oklch(1 0 0 / 0.08),
+      inset 0 0 60px oklch(0.12 0.03 40 / 0.55),
+      0 10px 30px -12px oklch(0.18 0.04 40 / 0.6);
+  }
+
+  /* The book spine: leather between gilt double rules, with a tooled gold line inside each. */
+  .spine {
+    border-block: 5px double oklch(0.8 0.12 85 / 0.75);
+    box-shadow:
+      inset 0 3px 0 0 var(--color-leather),
+      inset 0 4px 0 0 oklch(0.8 0.12 85 / 0.45),
+      inset 0 -3px 0 0 var(--color-leather),
+      inset 0 -4px 0 0 oklch(0.8 0.12 85 / 0.45),
+      0 6px 18px -6px oklch(0.18 0.04 40 / 0.75);
+  }
+
+  /* Embossed gilt lettering. */
+  .gilt {
+    font-family: var(--font-spine);
+    color: var(--color-gold);
+    text-shadow:
+      0 1px 0 oklch(0.15 0.03 40 / 0.9),
+      0 -1px 0 oklch(0.95 0.08 90 / 0.25);
+  }
+
+  /* Card lift on hover. */
   .hover-lift {
     transition:
       transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
@@ -231,11 +307,9 @@
       border-color 0.22s ease;
   }
   .hover-lift:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-warm);
+    transform: translateY(-3px) rotate(-0.3deg);
   }
 
-  /* Subtle scale-in for interactive tiles. */
   .press {
     transition: transform 0.15s ease;
   }
@@ -254,4 +328,66 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Notifications: a paper scroll whose wooden rod unrolls across from the
+   top-left, then the sheet drops down beneath it. */
+.atlas-scroll {
+  isolation: isolate;
+  filter: drop-shadow(1px 3px 4px oklch(0.25 0.05 45 / 0.35));
+  animation: scroll-unroll 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.atlas-scroll::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0 0;
+  z-index: -1;
+  background-color: var(--color-card);
+  background-image: var(--grain), var(--stains);
+  filter: url(#atlas-rough);
+}
+/* The rolled-up top edge. */
+.atlas-scroll::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -5px;
+  right: -5px;
+  height: 13px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    oklch(0.9 0.05 85),
+    oklch(0.8 0.06 75) 45%,
+    oklch(0.6 0.07 60)
+  );
+  box-shadow: 0 2px 3px oklch(0.25 0.05 45 / 0.35);
+  pointer-events: none;
+}
+@keyframes scroll-unroll {
+  0% { clip-path: inset(-8px 100% calc(100% - 14px) -8px); }
+  40% { clip-path: inset(-8px -8px calc(100% - 14px) -8px); }
+  100% { clip-path: inset(-8px -8px -8px -8px); }
+}
+
+/* Loading compass: the rose swings, overshoots and settles like a needle finding north, then goes round again. */
+.compass-seek > svg {
+  animation: compass-seek 3.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  transform-origin: 50% 53%; /* the rose's hub sits just below the box centre */
+}
+@keyframes compass-seek {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(110deg); }
+  35% { transform: rotate(80deg); }
+  45% { transform: rotate(95deg); }
+  75% { transform: rotate(370deg); }
+  85% { transform: rotate(352deg); }
+  100% { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compass-seek > svg { animation: compass-fade 1.6s ease-in-out infinite alternate; }
+}
+@keyframes compass-fade {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
 }

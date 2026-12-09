@@ -47,20 +47,9 @@ export function ManualResumeForm({
     name: "education"
   });
 
-  const onFormSubmit = (data: any) => {
-    if (!data.skills || data.skills.length === 0) {
-      alert("Please add at least 1 skill.");
-      return;
-    }
-    if (!data.projects || data.projects.length === 0 || !data.projects[0].name) {
-      alert("Please add at least 1 valid project.");
-      return;
-    }
-    onSubmit(data);
-  };
-
+  // Errors show beside their field; the first project can't be removed, so "at least one project" is its required name.
   return (
-    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-8 text-left mt-6">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 text-left mt-6">
       <div className="space-y-4">
         <h3 className="font-display text-xl font-semibold text-foreground">Basic Info</h3>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -106,10 +95,14 @@ export function ManualResumeForm({
         <Controller
           control={control}
           name="skills"
+          rules={{ validate: (v: string[]) => v?.length > 0 || "Add at least one skill." }}
           render={({ field }) => (
             <SkillMultiSelect selected={field.value} onChange={field.onChange} />
           )}
         />
+        {errors.skills && (
+          <p role="alert" className="text-sm text-destructive">{String(errors.skills.message || "Add at least one skill.")}</p>
+        )}
       </div>
 
       <div className="space-y-4">
@@ -120,7 +113,7 @@ export function ManualResumeForm({
           </Button>
         </div>
         {projectFields.map((field, index) => (
-          <div key={field.id} className="relative rounded-xl border border-border p-4 bg-muted/20 space-y-4">
+          <div key={field.id} className="paper p-4 space-y-4">
             {index > 0 && (
               <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2 text-muted-foreground hover:text-destructive" onClick={() => removeProject(index)}>
                 <Trash2 className="h-4 w-4" />
@@ -129,7 +122,15 @@ export function ManualResumeForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Project Name <span className="text-destructive">*</span></Label>
-                <Input placeholder="E-commerce App" {...register(`projects.${index}.name` as const, { required: true })} />
+                <Input
+                  placeholder="E-commerce App"
+                  aria-invalid={!!errors.projects?.[index]?.name}
+                  className={errors.projects?.[index]?.name ? "border-destructive" : ""}
+                  {...register(`projects.${index}.name` as const, { required: "Give the project a name." })}
+                />
+                {errors.projects?.[index]?.name && (
+                  <p role="alert" className="text-xs text-destructive">{String(errors.projects[index]?.name?.message)}</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Link / URL</Label>
@@ -162,7 +163,7 @@ export function ManualResumeForm({
           </Button>
         </div>
         {expFields.map((field, index) => (
-          <div key={field.id} className="relative rounded-xl border border-border p-4 bg-muted/20 space-y-4">
+          <div key={field.id} className="paper p-4 space-y-4">
             <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2 text-muted-foreground hover:text-destructive" onClick={() => removeExp(index)}>
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -196,7 +197,7 @@ export function ManualResumeForm({
           </Button>
         </div>
         {eduFields.map((field, index) => (
-          <div key={field.id} className="relative rounded-xl border border-border p-4 bg-muted/20 space-y-4">
+          <div key={field.id} className="paper p-4 space-y-4">
             <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2 text-muted-foreground hover:text-destructive" onClick={() => removeEdu(index)}>
               <Trash2 className="h-4 w-4" />
             </Button>
