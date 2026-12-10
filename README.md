@@ -157,8 +157,6 @@ LLM-as-judge evaluations from the original notebooks in `Notebooks/`:
 - **Tanush Tambe:** resume extractor, job finder, evaluation notebooks, v2
 - **Dripto Bhattacharyya:** deep researcher (v1), GitHub analyzer, deployment
 - **Sidhaarth Shree:** gap analysis agent, evaluation
-- **G Hamsini:** contributor
-- **Shivanshu Gupta:** contributor
 
 ## License
 
