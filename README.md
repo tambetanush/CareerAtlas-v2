@@ -140,18 +140,6 @@ Or choose **Profile → AI provider → Local / OpenAI-compatible** in the app. 
 - **Claude API:** a first-class provider for every agent. Set `ANTHROPIC_API_KEY` and `LLM_PROVIDER=anthropic`; structured outputs use Claude's JSON-schema mode.
 - **Claude Code:** used to review and rebuild v2: the provider layer, the single-pass deep researcher, the job-matching and gap-analysis fixes, the weekly jobs cache, the end-to-end smoke test, and the agent review in [`Documentation/agent-review.md`](Documentation/agent-review.md).
 
-## Walkthrough
-
-Screenshots are from v1 and will be refreshed.
-
-| | |
-|---|---|
-| ![Landing Page](static/1%20landing%20page.png) | ![Dashboard](static/2%20dashboard.png) |
-| ![Resume Skills](static/3%20resume%20skills.png) | ![Resume Skills & Experience](static/4%20resume%20skills%20experience.png) |
-| ![Resume Projects](static/5%20resume%20projects.png) | ![Roadmap](static/6roadmap.png) |
-| ![Gap Analysis](static/7%20gaps.png) | ![Job Finder](static/8%20jobs.png) |
-| ![GitHub Overview](static/9%20github%20overview.png) | ![GitHub Repo Analysis](static/10%20github%20repo%20analysis.png) |
-
 ## Evaluation (v1 notebooks)
 
 LLM-as-judge evaluations from the original notebooks in `Notebooks/`:
