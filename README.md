@@ -28,6 +28,16 @@ Pipeline: **resume extraction → gap analysis → learning roadmap → job matc
 - **Pick your AI provider:** Profile → AI provider. Bring your own key; it stays in your browser and is never stored on the server.
 - **Live jobs on the landing page,** themes (Default, Sunset, Ocean), and honest empty states instead of placeholder data.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/01-landing.png) Landing page | ![How it works](docs/screenshots/02-how-it-works.png) How it works |
+| ![Dashboard](docs/screenshots/03-dashboard.png) Dashboard | ![Profile](docs/screenshots/04-profile.png) Profile |
+| ![Skill gaps](docs/screenshots/05-skill-gaps.png) Skill gaps | ![Roadmap](docs/screenshots/06-roadmap.png) Roadmap |
+| ![Roadmap milestones](docs/screenshots/07-roadmap-milestones.png) Roadmap milestones | ![Job matches](docs/screenshots/08-job-matches.png) Job matches |
+| ![GitHub repo selection](docs/screenshots/09-github.png) GitHub repo selection | ![GitHub insights](docs/screenshots/10-github-insights.png) GitHub insights |
+
 ## How the agents work
 
 | Agent | What it does | LLM calls |
