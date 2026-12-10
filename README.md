@@ -5,7 +5,10 @@ CareerAtlas is an AI career planner for students and early-career engineers. Upl
 Pipeline: **resume extraction → gap analysis → learning roadmap → job matches**, with optional GitHub analysis.
 
 - 🌐 **Live app:** [careeratlas.tambetanush.workers.dev](https://careeratlas.tambetanush.workers.dev)
+- 🎬 **Demo video (2:51):** [youtu.be/Gmygm908H8Y](https://youtu.be/Gmygm908H8Y)
 - 📄 **Agent review and roadmap of fixes:** [`Documentation/agent-review.md`](Documentation/agent-review.md)
+
+[![CareerAtlas walkthrough video](https://img.youtube.com/vi/Gmygm908H8Y/maxresdefault.jpg)](https://youtu.be/Gmygm908H8Y)
 
 ## What's new in v2
 
